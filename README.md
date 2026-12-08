@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Person 2 and Person 3, by feature · **Status:** scaffolded. One page renders and CI checks it; there are no tests yet.
+**Owners:** Angela and Matea, by feature · **Status:** scaffolded. One page renders and CI checks it; there are no tests yet.
 
 ---
 
