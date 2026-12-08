@@ -15,7 +15,7 @@ The Next.js (App Router) frontend of kubernetes-learning-platform, a live Kubern
 
 Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs for the canvas, xterm.js for the terminal, Monaco for the inspector, Zustand for state, protobuf-es for messages, Biome for lint and format. MUI for components and theming, with `@mui/material-nextjs`. No Tailwind.
 
-- **Owners:** Person 2 and Person 3, who split `api` and `web` by feature.
+- **Owners:** Angela and Matea, who split `api` and `web` by feature.
 - **Status:** scaffolded (web#1). One page renders; there are no tests yet.
 - **Design:** `README.md` here, and ARCHITECTURE §4.4 and FEATURES in the `docs` repo. Where they disagree, the `docs` repo wins.
 
