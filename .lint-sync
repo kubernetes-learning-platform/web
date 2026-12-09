@@ -1,4 +1,4 @@
 # Written by platform/lint/sync.sh. Don't edit.
-commit=b38ddcfbc643ef7d8b44672b15d471892db85009
+commit=79959d94fcc745ff85199b889d67f60ef46afe3e
 dotnet=false
 node=true
