@@ -16,7 +16,7 @@ The Next.js (App Router) frontend of kubernetes-learning-platform, a live Kubern
 Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs for the canvas, xterm.js for the terminal, Monaco for the inspector, Zustand for state, protobuf-es for messages, Biome for lint and format. MUI for components and theming, with `@mui/material-nextjs`. No Tailwind.
 
 - **Owners:** Angela and Matea, who split `api` and `web` by feature.
-- **Status:** in progress. The scaffold (web#1), the MUI shell with the REST client (web#5), and sign-in with the home screen (web#6) are in; the lab is not. There are no tests yet.
+- **Status:** in progress. The scaffold (web#1), the MUI shell with the REST client (web#5), sign-in with the home screen (web#6), and the topology reducer and store (web#7) are in; the lab page and the canvas are not. There are no tests yet.
 - **Design docs:** `README.md` here, and ARCHITECTURE §4.4 and FEATURES in the `docs` repo. Where they disagree, the `docs` repo wins.
 - **Visual design:** [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the `docs` repo, taken from the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. Read it before you write or change any screen. See [Visual design](#visual-design).
 
@@ -92,7 +92,7 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 
 - **The canvas draws only real cluster state.** Graph entities come only from `TopologySnapshot` / `TopologyDiff`, never from chat text or helper messages.
 - **The helper only moves the camera.** `ViewIntent` (`focus`, `highlight`, `annotate`, `show_config`) changes view state, never topology.
-- **Revisions.** Apply diffs in revision order, ignore stale ones, and on a gap resync with `Resync{afterSeq}`.
+- **Revisions.** Apply diffs in revision order, ignore stale ones, and on a gap resync with `Resync{afterSeq}`. Only `applyTopology` in `state/topologyReducer.ts` changes the graph. A snapshot always replaces it, even at an older revision after a sandbox restart. After a gap it sets `needsResync` and ignores diffs until the next snapshot. It's pure and never mutates its input, so replay can reuse it.
 - **Link drops.** On `SessionStatus{reconnecting}`, show a banner and hold the canvas on its last state until the next `TopologySnapshot` replaces it.
 - **Replay uses the same reducers.** Replay is only a different message source. No replay-only rendering paths.
 - **The learner drives.** The terminal and the editable inspector are writable by default, and read-only with a Stop button only during `HelperState{acting}`. Everything except the chat works with no LLM.
@@ -104,7 +104,7 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 - **Styling.** MUI components, the `sx` prop and the theme. `AppRouterCacheProvider` in the root layout sends MUI's styles with the server-rendered HTML, so the first paint already looks right. Links and buttons with an `href` use Next's `Link`, set in the theme, so never pass `component={NextLink}`.
 - **Networking.** Only same-origin `/api` and `/ws`. No hardcoded hosts, no secrets in client code or `NEXT_PUBLIC_*` variables. The app is always served over HTTPS, so HTTPS-only browser APIs are fine.
 - **Data.** Pages that talk to `api` are client components, and the Next server never calls `api`.
-- **React.** Effects clean up their sockets, terminals and subscriptions. Large lists and graphs avoid needless re-renders.
+- **React.** Effects clean up their sockets, terminals and subscriptions. Large lists and graphs avoid needless re-renders. `topologyStore`'s selectors return the same array while a kind's or an entity's items are unchanged, because in Zustand 5 a selector that returns a new array on every call makes React render in a loop. New selectors keep that, or use `useShallow`.
 - **Accessibility.** Interactive elements are reachable by keyboard and have labels.
 - **No comments in code.** Hand-written TypeScript has no comments. Anything a reader needs that the names can't say, such as why a check exists, goes in this file instead, or in `README.md` when it describes behavior. Generated files such as `next-env.d.ts` stay as generated, and tool directives such as `biome-ignore` are allowed.
 

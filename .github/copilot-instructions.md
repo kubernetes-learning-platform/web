@@ -5,7 +5,7 @@ This repo is the Next.js (App Router) frontend of kubernetes-learning-platform, 
 ## When reviewing, focus on
 - **The canvas draws only real cluster state.** Nodes, pods, services and edges come only from `TopologySnapshot` / `TopologyDiff`. Flag code that adds, removes or changes graph entities based on chat text or agent messages.
 - **The helper only moves the camera.** `ViewIntent` (`focus`, `highlight`, `annotate`, `show_config`) changes the view state, never the topology.
-- **Revisions.** Apply diffs in revision order. Ignore stale ones, and on a gap reconnect with `Resync{afterSeq}`. No silent desync.
+- **Revisions.** Apply diffs in revision order. Ignore stale ones, and on a gap reconnect with `Resync{afterSeq}`. No silent desync. Flag code that changes the graph outside `applyTopology` in `state/topologyReducer.ts`.
 - **Sandbox link drops.** On `SessionStatus{reconnecting}`, show it and hold the canvas on its last state; the next `TopologySnapshot` replaces it. Don't clear the graph or fake a state in between.
 - **Replay uses the same reducers.** Replay is just a different message source (the events endpoint instead of the socket). Flag replay-only rendering paths.
 - **The learner drives.** The terminal and the editable inspector (`ApplyManifest`) are writable by default, and read-only with a Stop button only during `HelperState{acting}`. Everything except the chat must work with no LLM.
