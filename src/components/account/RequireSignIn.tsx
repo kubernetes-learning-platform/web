@@ -1,23 +1,20 @@
 "use client";
 
-import type { User } from "@kubernetes-learning-platform/contracts";
-import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
-import Container from "@mui/material/Container";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
-import { Loading } from "@/components/Loading";
-import { useAccountStore } from "@/state/accountStore";
+import { useEffect } from "react";
+import { Notice } from "@/components/notice/Notice";
+import { Loading } from "@/components/page/Loading";
+import { useAccountStore } from "@/state/account/accountStore";
+import type { RequireSignInProps } from "./types";
+import { useAccount } from "./useAccount";
+import { loginPath } from "./utils";
 
-export function RequireSignIn({ children }: { children: (user: User) => ReactNode }) {
-  const account = useAccountStore((store) => store.account);
+export function RequireSignIn({ children }: RequireSignInProps) {
+  const account = useAccount();
   const check = useAccountStore((store) => store.check);
   const router = useRouter();
   const pathname = usePathname();
-
-  useEffect(() => {
-    void check();
-  }, [check]);
 
   useEffect(() => {
     if (account.status === "signedOut") {
@@ -26,29 +23,23 @@ export function RequireSignIn({ children }: { children: (user: User) => ReactNod
   }, [account.status, pathname, router]);
 
   if (account.status === "signedIn") {
-    return children(account.user);
+    return children;
   }
 
   if (account.status === "failed") {
     return (
-      <Container component="main" maxWidth="sm" sx={{ py: 4 }}>
-        <Alert
-          severity="error"
-          action={
-            <Button color="inherit" size="small" onClick={() => void check()}>
-              Retry
-            </Button>
-          }
-        >
-          {account.error.message}
-        </Alert>
-      </Container>
+      <Notice
+        severity="error"
+        action={
+          <Button size="small" onClick={() => void check()}>
+            Try again
+          </Button>
+        }
+      >
+        {account.error.message}
+      </Notice>
     );
   }
 
   return <Loading />;
-}
-
-export function loginPath(next: string): string {
-  return next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`;
 }

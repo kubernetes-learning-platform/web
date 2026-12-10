@@ -1,21 +1,8 @@
-import { LoginRequestSchema, type User, UserSchema } from "@kubernetes-learning-platform/contracts";
+import { LoginRequestSchema, UserSchema } from "@kubernetes-learning-platform/contracts";
 import { create } from "zustand";
-import { type ApiError, body, callApi } from "@/lib/api/callApi";
-
-export type Account =
-  | { status: "unknown" }
-  | { status: "checking" }
-  | { status: "signedIn"; user: User }
-  | { status: "signedOut" }
-  | { status: "failed"; error: ApiError };
-
-type AccountStore = {
-  account: Account;
-  check: () => Promise<void>;
-  signIn: (displayName: string) => Promise<ApiError | null>;
-  signOut: () => Promise<ApiError | null>;
-  signedOut: () => void;
-};
+import { callApi } from "@/lib/api/callApi";
+import { body } from "@/lib/api/utils";
+import type { AccountStore } from "./types";
 
 let checking: Promise<void> | null = null;
 

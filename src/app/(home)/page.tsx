@@ -1,5 +1,13 @@
-import { HomeScreen } from "@/components/session/HomeScreen";
+import { RequireSignIn } from "@/components/account/RequireSignIn";
+import { WidePage } from "@/components/page/WidePage";
+import { HomeScreen } from "./HomeScreen";
 
 export default function HomePage() {
-  return <HomeScreen />;
+  return (
+    <WidePage>
+      <RequireSignIn>
+        <HomeScreen />
+      </RequireSignIn>
+    </WidePage>
+  );
 }

@@ -26,9 +26,9 @@ Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs
 web/
 ├── src/
 │   ├── app/            # one folder per page: (home)/, login/, session/[id]/, session/[id]/replay/; layout.tsx has the MUI providers
-│   ├── components/     # shared by pages: header/, page/; later topology/, chat/, terminal/, inspector/, timeline/
-│   ├── lib/            # api/ (callApi), constants.ts; later socket/
-│   ├── state/          # later: session and scenario stores, topology + view reducers
+│   ├── components/     # shared by pages: account/, header/, icon/, notice/, page/, status/; later topology/, chat/, terminal/, inspector/, timeline/
+│   ├── lib/            # api/ (callApi), session/ (phases), constants.ts; later socket/
+│   ├── state/          # account/; later session and scenario stores, topology + view reducers
 │   ├── theme/          # the design's tokens (constants.ts) and the MUI theme made from them
 │   └── biome.json      # this repo's own lint rules: the structure below
 ├── lint/               # the Biome plugins those rules use
@@ -63,7 +63,7 @@ Every screen follows the Kubernetes lab interface design. [DESIGN.md](https://gi
 - **One dark theme.** It doesn't follow the system setting, and there is no light theme.
 - **White is the action color.** A screen has one primary button (`variant="contained"`). Other buttons are `contained` with `color="secondary"`, or `text` when they should stay quiet.
 - **Blue belongs to the helper.** `palette.helper` is only for what the helper did, is doing or asks about. Never use blue for links, buttons, focus or status.
-- **A shape and a word carry every state.** Color only repeats what they say.
+- **A shape and a word carry every state.** Color only repeats what they say. Use `StatusGlyph` and `SessionStatus` from `components/status/`, and `Notice` for messages.
 - **Depth comes from tone.** Window, panel, raised, hover. No shadows, and borders only where the design has them.
 - **Use the theme.** Colors, type, radii and component styles come from `src/theme/`. If the design needs a value the theme doesn't have, add it there. A color value anywhere else fails CI.
 - **When the design doesn't cover something,** build it from what's there, and say so in the PR.
