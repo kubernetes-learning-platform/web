@@ -25,6 +25,9 @@ updates:
     ignore:
       - dependency-name: "@kubernetes-learning-platform/*"
       - dependency-name: "@biomejs/biome"
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
     groups:
       npm:
         patterns:
