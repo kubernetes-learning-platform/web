@@ -6,7 +6,6 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
-      include: scope
     labels:
       - ci
     groups:
@@ -19,12 +18,14 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
-      include: scope
     labels:
       - build
     ignore:
       - dependency-name: "@kubernetes-learning-platform/*"
       - dependency-name: "@biomejs/biome"
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
     groups:
       npm:
         patterns:
