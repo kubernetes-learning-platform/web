@@ -12,6 +12,8 @@ This repo is the Next.js (App Router) frontend of kubernetes-learning-platform, 
 - **Helper questions.** `AgentQuestion` shows the helper's own options plus free text, and doesn't block the terminal.
 - **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
 - **Types.** Use the generated types from `@kubernetes-learning-platform/contracts`. Never hand-write message types.
+- **REST.** Calls to `api` go through `callApi` in `lib/api.ts`. Flag any other `fetch` to `/api`, and code that ignores a failed `ApiResult`.
+- **Styling.** MUI components with `sx` and the theme in `src/theme.ts`. Flag hardcoded colors, which break the dark theme.
 - **Networking.** Only same-origin `/api` and `/ws` through the reverse proxy. No hardcoded hosts, no secrets in client code or `NEXT_PUBLIC_*` variables.
 - **Data.** Pages that talk to `api` are client components. Flag server components or route handlers that call `api`.
 - **React.** Effects clean up their sockets, terminals and subscriptions, and large lists and graphs avoid needless re-renders.

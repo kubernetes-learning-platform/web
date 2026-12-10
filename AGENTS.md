@@ -16,7 +16,7 @@ The Next.js (App Router) frontend of kubernetes-learning-platform, a live Kubern
 Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs for the canvas, xterm.js for the terminal, Monaco for the inspector, Zustand for state, protobuf-es for messages, Biome for lint and format. MUI for components and theming, with `@mui/material-nextjs`. No Tailwind.
 
 - **Owners:** Angela and Matea, who split `api` and `web` by feature.
-- **Status:** scaffolded (web#1). One page renders; there are no tests yet.
+- **Status:** in progress. The scaffold (web#1) and the MUI shell with the REST client (web#5) are in; the screens are not. There are no tests yet.
 - **Design:** `README.md` here, and ARCHITECTURE §4.4 and FEATURES in the `docs` repo. Where they disagree, the `docs` repo wins.
 
 ## Layout
@@ -24,11 +24,12 @@ Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs
 ```
 web/
 ├── src/
-│   ├── app/            # login/, page.tsx, session/[id]/, session/[id]/replay/
-│   ├── components/     # topology/, chat/, terminal/, inspector/, timeline/, session/
+│   ├── app/            # layout.tsx (MUI providers, header), login/, page.tsx, session/[id]/, session/[id]/replay/
+│   ├── components/     # AppHeader.tsx, topology/, chat/, terminal/, inspector/, timeline/, session/
 │   ├── lib/            # api.ts, socket.ts
-│   └── state/          # session and scenario stores, topology + view reducers
-├── next.config.ts      # standalone output, Cache Components, Partial Prefetching
+│   ├── state/          # session and scenario stores, topology + view reducers
+│   └── theme.ts        # the MUI theme: light and dark follow the system, the system font
+├── next.config.ts      # standalone output, Cache Components, Partial Prefetching, agentRules: false
 ├── package.json        # npm; @biomejs/biome pinned to the $schema version, contracts pinned exactly
 ├── .npmrc              # the @kubernetes-learning-platform scope from GitHub Packages
 ├── biome.json          # copy from platform/lint, like .editorconfig; .lint-sync records the commit
@@ -48,7 +49,7 @@ npm with Node 24. There are no tests yet. Before saying a change is done, run wh
 - `npm run build`, then `npm run typecheck`
 - `../platform/lint/sync.sh --check .`, with `platform` at the commit in `.lint-sync`
 
-`npm run dev` serves the app on `http://localhost:3000`. CI (`.github/workflows/ci.yml`) reports `ci / Node checks` (required in the `main` ruleset) on PRs. The image is built and pushed only on merges to `main` (platform#19, not set up yet). There is no `start` script, because `next start` doesn't support standalone output: run the image, or `node .next/standalone/server.js` after copying `.next/static` into `.next/standalone/.next/`. When `public/` exists, add it to the Dockerfile's runtime stage. Use Biome, not ESLint or Prettier. Local development needs no real sandbox: `docker compose up -d --wait` here starts Postgres and Caddy through `compose.yaml`, which includes `../platform/dev/docker-compose.dev.yml` (so `platform` is cloned next to this repo) and is the same stack `api` starts; it's for local dev only, not the deploy format. Run api with the fake sandbox, and open `http://localhost:8080`, where Caddy serves `web` and `api` on one origin. `npm ci` needs `GITHUB_PACKAGES_TOKEN`, because GitHub Packages wants a token even for public packages: `gh auth refresh --hostname github.com --scopes read:packages` once, then `export GITHUB_PACKAGES_TOKEN="$(gh auth token)"`. `.npmrc` reads it for the `@kubernetes-learning-platform` scope only. CI passes its `GITHUB_TOKEN`, so every workflow job that installs grants `packages: read`, and the image build takes it as the `github-packages-token` build secret.
+`npm run dev` serves the app on `http://localhost:3000`. `agentRules: false` in `next.config.ts` stops `next dev` from writing its own block into this file. CI (`.github/workflows/ci.yml`) reports `ci / Node checks` (required in the `main` ruleset) on PRs. The image is built and pushed only on merges to `main` (platform#19, not set up yet). There is no `start` script, because `next start` doesn't support standalone output: run the image, or `node .next/standalone/server.js` after copying `.next/static` into `.next/standalone/.next/`. When `public/` exists, add it to the Dockerfile's runtime stage. Use Biome, not ESLint or Prettier. Local development needs no real sandbox: `docker compose up -d --wait` here starts Postgres and Caddy through `compose.yaml`, which includes `../platform/dev/docker-compose.dev.yml` (so `platform` is cloned next to this repo) and is the same stack `api` starts; it's for local dev only, not the deploy format. Run api with the fake sandbox, and open `http://localhost:8080`, where Caddy serves `web` and `api` on one origin. `npm ci` needs `GITHUB_PACKAGES_TOKEN`, because GitHub Packages wants a token even for public packages: `gh auth refresh --hostname github.com --scopes read:packages` once, then `export GITHUB_PACKAGES_TOKEN="$(gh auth token)"`. `.npmrc` reads it for the `@kubernetes-learning-platform` scope only. CI passes its `GITHUB_TOKEN`, so every workflow job that installs grants `packages: read`, and the image build takes it as the `github-packages-token` build secret.
 
 **Lint configs.** `.editorconfig`, `biome.json` and `.lint-sync` are copies from `platform/lint/`. Don't edit them here; change `platform/lint/` instead, and CI fails a hand edit. Settings for this repo only go in a nested `biome.json` with `"extends": "//"`. They were made with `lint/sync.sh --node`, replacing the `biome.json` that `create-next-app` writes. Pin `@biomejs/biome` to the exact version in `biome.json`'s `$schema` (2.6.4). Biome turns on its Next.js and React rules from `package.json` by itself, and skips everything in `.gitignore`.
 
@@ -63,6 +64,8 @@ npm with Node 24. There are no tests yet. Before saying a change is done, run wh
 - **Helper questions.** `AgentQuestion` shows the helper's options plus free text, and doesn't block the terminal.
 - **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
 - **Types.** Use the generated types from `@kubernetes-learning-platform/contracts`. Never hand-write message types.
+- **REST.** Call `api` only through `callApi` in `lib/api.ts`, which reads and writes the contracts types and returns failures as api's `Error` instead of throwing. No other `fetch` to `/api`.
+- **Styling.** MUI components, the `sx` prop and theme values from `src/theme.ts`. No hardcoded colors, since the theme switches between light and dark.
 - **Networking.** Only same-origin `/api` and `/ws`. No hardcoded hosts, no secrets in client code or `NEXT_PUBLIC_*` variables. The app is always served over HTTPS, so HTTPS-only browser APIs are fine.
 - **Data.** Pages that talk to `api` are client components, and the Next server never calls `api`.
 - **React.** Effects clean up their sockets, terminals and subscriptions. Large lists and graphs avoid needless re-renders.

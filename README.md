@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Angela and Matea, by feature · **Status:** scaffolded. One page renders and CI checks it; there are no tests yet.
+**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell (theme, root layout and header) and the REST client are in; the screens are still to come, and there are no tests yet.
 
 ---
 
@@ -66,17 +66,30 @@ Replay runs the exact same reducers. It's just a different message source.
 | Module | Role |
 |---|---|
 | `lib/socket.ts` | WebSocket client: protobuf-es encode/decode, reconnect + `Resync{afterSeq}` |
-| `lib/api.ts` | REST client |
+| `lib/api.ts` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error` |
 | `state/` | Zustand stores: `topologyReducer` (applies snapshots and diffs by revision), `viewReducer` (intents → camera), scenario, chat, helper state |
 | `components/` | `TopologyCanvas` (React Flow + elkjs), `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
+
+### REST client
+
+`lib/api.ts` is the only way to call `api`'s REST endpoints. It calls same-origin `/api`, so the sign-in cookie goes along, and reads and writes proto3 JSON with protobuf-es as the contracts types. It doesn't throw: every call returns `{ ok: true, value }` or `{ ok: false, status, error }`, where `error` is api's `Error` body. When there is no body, such as when the proxy answers because api is down, `error` is made from the status, and status 0 means api couldn't be reached. Fields from a newer api are ignored. Only aborting through the signal rejects.
+
+```ts
+const me = await callApi("GET", "/auth/me", UserSchema);
+const user = await callApi("POST", "/auth/login", UserSchema, {
+  body: body(LoginRequestSchema, { displayName }),
+});
+const out = await callApi("POST", "/auth/logout", null); // null: no reply body
+```
 
 ## Layout
 
 ```
 web/
 ├── src/
-│   ├── app/                 # login/, page.tsx, session/[id]/, session/[id]/replay/
+│   ├── app/                 # layout.tsx (MUI providers, header), login/, page.tsx, session/[id]/, session/[id]/replay/
 │   ├── components/
+│   │   ├── AppHeader.tsx    # the header on every page
 │   │   ├── topology/        # canvas, node cards, pod chips, edges, elkjs layout
 │   │   ├── chat/            # chat panel, question card
 │   │   ├── terminal/        # xterm.js
@@ -84,8 +97,9 @@ web/
 │   │   ├── timeline/
 │   │   └── session/         # scenario panel, queued screen
 │   ├── lib/                 # api.ts, socket.ts
-│   └── state/               # session and scenario stores, topology + view reducers
-├── next.config.ts           # standalone output, Cache Components, Partial Prefetching
+│   ├── state/               # session and scenario stores, topology + view reducers
+│   └── theme.ts             # the MUI theme
+├── next.config.ts           # standalone output, Cache Components, Partial Prefetching, no agent rules
 ├── .npmrc                   # the @kubernetes-learning-platform scope from GitHub Packages
 ├── compose.yaml             # local dev only: includes platform's dev Compose (Postgres, Caddy)
 ├── Dockerfile               # Next.js standalone server on node:24-alpine, port 3000
@@ -114,7 +128,7 @@ The version is pinned exactly in `package.json`, without `^` or `~`, so the upda
 
 ## Local development
 
-Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)). `npm ci`, then `npm run dev` serves the app on `http://localhost:3000`. Open it through Caddy on `http://localhost:8080`, so `/api` and `/ws` reach api on the same origin: `docker compose up -d --wait` in this repo starts Caddy and Postgres. `compose.yaml` includes `platform`'s dev Compose, so clone `platform` next to this repo; it's the same stack `api` starts, and `docker compose down` stops it. `npm run lint`, `npm run build` and `npm run typecheck` run the same checks as CI, and the `docker build` command under [Packages](#packages) builds the image. Styling: MUI, set up with `@mui/material-nextjs` (web#5). No Tailwind. There are no tests yet.
+Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)). `npm ci`, then `npm run dev` serves the app on `http://localhost:3000`. Open it through Caddy on `http://localhost:8080`, so `/api` and `/ws` reach api on the same origin: `docker compose up -d --wait` in this repo starts Caddy and Postgres. `compose.yaml` includes `platform`'s dev Compose, so clone `platform` next to this repo; it's the same stack `api` starts, and `docker compose down` stops it. `npm run lint`, `npm run build` and `npm run typecheck` run the same checks as CI, and the `docker build` command under [Packages](#packages) builds the image. Styling: MUI, with `@mui/material-nextjs`'s `AppRouterCacheProvider` and a `ThemeProvider` in the root layout, so the styles arrive with the server's HTML. The theme is in `src/theme.ts`; light or dark follows the system setting, and the font is the system font. No Tailwind. There are no tests yet.
 
 No real sandbox needed. Run api with the **fake sandbox**. It drives the socket with a scripted cluster, so the canvas, scenario panel, chat and terminal can be built before any real sandbox exists.
 
