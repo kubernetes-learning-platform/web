@@ -1,0 +1,10 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsStringLiteralExpression() as $literal,
+  JsxString() as $literal
+} where {
+  $literal <: r"^[\"'](?:#[0-9A-Fa-f]{3,8}|(?:rgb|hsl)a?\(.*)[\"']$",
+  register_diagnostic(span=$literal, message="Use a color from the theme. Color values live only in src/theme/constants.ts.")
+}

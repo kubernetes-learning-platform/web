@@ -2,22 +2,22 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import type { Metadata } from "next";
-import { AppHeader } from "@/components/AppHeader";
-import { theme } from "@/theme";
+import { appName } from "@/lib/constants";
+import { inter } from "@/theme/fonts";
+import { theme } from "@/theme/theme";
 
 export const metadata: Metadata = {
-  title: "kubernetes-learning",
+  title: { default: appName, template: `%s · ${appName}` },
   description: "A live Kubernetes lab with an optional AI helper.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <body>
         <AppRouterCacheProvider>
           <ThemeProvider theme={theme}>
-            <CssBaseline />
-            <AppHeader />
+            <CssBaseline enableColorScheme />
             {children}
           </ThemeProvider>
         </AppRouterCacheProvider>

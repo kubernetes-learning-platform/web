@@ -17,18 +17,21 @@ Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs
 
 - **Owners:** Angela and Matea, who split `api` and `web` by feature.
 - **Status:** in progress. The scaffold (web#1) and the MUI shell with the REST client (web#5) are in; the screens are not. There are no tests yet.
-- **Design:** `README.md` here, and ARCHITECTURE §4.4 and FEATURES in the `docs` repo. Where they disagree, the `docs` repo wins.
+- **Design docs:** `README.md` here, and ARCHITECTURE §4.4 and FEATURES in the `docs` repo. Where they disagree, the `docs` repo wins.
+- **Visual design:** [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the `docs` repo, taken from the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. Read it before you write or change any screen. See [Visual design](#visual-design).
 
 ## Layout
 
 ```
 web/
 ├── src/
-│   ├── app/            # layout.tsx (MUI providers, header), login/, page.tsx, session/[id]/, session/[id]/replay/
-│   ├── components/     # AppHeader.tsx, topology/, chat/, terminal/, inspector/, timeline/, session/
-│   ├── lib/            # api.ts, socket.ts
-│   ├── state/          # session and scenario stores, topology + view reducers
-│   └── theme.ts        # the MUI theme: light and dark follow the system, the system font
+│   ├── app/            # one folder per page: (home)/, login/, session/[id]/, session/[id]/replay/; layout.tsx has the MUI providers
+│   ├── components/     # shared by pages: header/, page/; later topology/, chat/, terminal/, inspector/, timeline/
+│   ├── lib/            # api/ (callApi), constants.ts; later socket/
+│   ├── state/          # later: session and scenario stores, topology + view reducers
+│   ├── theme/          # the design's tokens (constants.ts) and the MUI theme made from them
+│   └── biome.json      # this repo's own lint rules: the structure below
+├── lint/               # the Biome plugins those rules use
 ├── next.config.ts      # standalone output, Cache Components, Partial Prefetching, agentRules: false
 ├── package.json        # npm; @biomejs/biome pinned to the $schema version, contracts pinned exactly
 ├── .npmrc              # the @kubernetes-learning-platform scope from GitHub Packages
@@ -51,7 +54,39 @@ npm with Node 24. There are no tests yet. Before saying a change is done, run wh
 
 `npm run dev` serves the app on `http://localhost:3000`. `agentRules: false` in `next.config.ts` stops `next dev` from writing its own block into this file. CI (`.github/workflows/ci.yml`) reports `ci / Node checks` (required in the `main` ruleset) on PRs. The image is built and pushed only on merges to `main` (platform#19, not set up yet). There is no `start` script, because `next start` doesn't support standalone output: run the image, or `node .next/standalone/server.js` after copying `.next/static` into `.next/standalone/.next/`. When `public/` exists, add it to the Dockerfile's runtime stage. Use Biome, not ESLint or Prettier. Local development needs no real sandbox: `docker compose up -d --wait` here starts Postgres and Caddy through `compose.yaml`, which includes `../platform/dev/docker-compose.dev.yml` (so `platform` is cloned next to this repo) and is the same stack `api` starts; it's for local dev only, not the deploy format. Run api with the fake sandbox, and open `http://localhost:8080`, where Caddy serves `web` and `api` on one origin. `npm ci` needs `GITHUB_PACKAGES_TOKEN`, because GitHub Packages wants a token even for public packages: `gh auth refresh --hostname github.com --scopes read:packages` once, then `export GITHUB_PACKAGES_TOKEN="$(gh auth token)"`. `.npmrc` reads it for the `@kubernetes-learning-platform` scope only. CI passes its `GITHUB_TOKEN`, so every workflow job that installs grants `packages: read`, and the image build takes it as the `github-packages-token` build secret.
 
-**Lint configs.** `.editorconfig`, `biome.json` and `.lint-sync` are copies from `platform/lint/`. Don't edit them here; change `platform/lint/` instead, and CI fails a hand edit. Settings for this repo only go in a nested `biome.json` with `"extends": "//"`. They were made with `lint/sync.sh --node`, replacing the `biome.json` that `create-next-app` writes. Pin `@biomejs/biome` to the exact version in `biome.json`'s `$schema` (2.6.4). Biome turns on its Next.js and React rules from `package.json` by itself, and skips everything in `.gitignore`.
+**Lint configs.** `.editorconfig`, `biome.json` and `.lint-sync` are copies from `platform/lint/`. Don't edit them here; change `platform/lint/` instead, and CI fails a hand edit. Settings for this repo only go in the nested `src/biome.json`, which has `"extends": "//"`. They were made with `lint/sync.sh --node`, replacing the `biome.json` that `create-next-app` writes. Pin `@biomejs/biome` to the exact version in `biome.json`'s `$schema` (2.6.4). Biome turns on its Next.js and React rules from `package.json` by itself, and skips everything in `.gitignore`.
+
+## Visual design
+
+Every screen follows the Kubernetes lab interface design. [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) has its colors, type, spacing, status shapes and wording, and what each screen shows. The main rules:
+
+- **One dark theme.** It doesn't follow the system setting, and there is no light theme.
+- **White is the action color.** A screen has one primary button (`variant="contained"`). Other buttons are `contained` with `color="secondary"`, or `text` when they should stay quiet.
+- **Blue belongs to the helper.** `palette.helper` is only for what the helper did, is doing or asks about. Never use blue for links, buttons, focus or status.
+- **A shape and a word carry every state.** Color only repeats what they say.
+- **Depth comes from tone.** Window, panel, raised, hover. No shadows, and borders only where the design has them.
+- **Use the theme.** Colors, type, radii and component styles come from `src/theme/`. If the design needs a value the theme doesn't have, add it there. A color value anywhere else fails CI.
+- **When the design doesn't cover something,** build it from what's there, and say so in the PR.
+
+## Structure
+
+| Folder | What goes there | May import |
+|---|---|---|
+| `app/<page>/` | `page.tsx` and everything only that page uses: its components, hooks, `types.ts`, `constants.ts` and `utils.ts` | its own folder, `components/`, `state/`, `lib/`, `theme/` |
+| `components/<name>/` | Components that more than one page uses | `components/`, `state/`, `lib/`, `theme/` |
+| `state/<name>/` | Stores and reducers | `state/`, `lib/` |
+| `lib/<name>/` | Code with no UI and no state, such as the REST client | `lib/` |
+| `theme/` | Design tokens and the MUI theme | `theme/` |
+
+- **Pages never import each other.** When a second page needs something, move it to `components/`, `state/` or `lib/` in the same PR. Home lives in the `(home)` route group so that it has a folder of its own. The live lab and its replay are separate pages, so what they share goes in `components/`.
+- **One component per `.tsx` file,** named like the component, with nothing else at module level. `page.tsx` and `layout.tsx` may also export `metadata`.
+- **`types.ts`** holds every type in a folder, props included.
+- **`constants.ts`** holds fixed values: limits, labels, lookup tables, initial state.
+- **`utils.ts`** holds pure functions, with no React in them. A hook gets its own `use<Name>.ts`.
+- **Create these files when a folder needs them,** not empty.
+- **Imports:** `./` for the same folder, `@/` for everything else, never `../`. No index files that re-export.
+
+Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the plugins in `lint/`. Don't silence a rule with `biome-ignore`; move the code.
 
 ## Code rules
 
@@ -64,8 +99,8 @@ npm with Node 24. There are no tests yet. Before saying a change is done, run wh
 - **Helper questions.** `AgentQuestion` shows the helper's options plus free text, and doesn't block the terminal.
 - **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
 - **Types.** Use the generated types from `@kubernetes-learning-platform/contracts`. Never hand-write message types.
-- **REST.** Call `api` only through `callApi` in `lib/api.ts`, which reads and writes the contracts types and returns failures as api's `Error` instead of throwing. When a reply has no `Error` body, such as when the proxy answers because api is down, `callApi` makes one from the status with api's codes and wording. No other `fetch` to `/api`.
-- **Styling.** MUI components, the `sx` prop and theme values from `src/theme.ts`. No hardcoded colors, since the theme switches between light and dark. It follows the system setting through a CSS media query, so the page has the right colors before any script runs, and `AppRouterCacheProvider` in the root layout sends MUI's styles with the server-rendered HTML.
+- **REST.** Call `api` only through `callApi` in `lib/api/callApi.ts`, which reads and writes the contracts types and returns failures as api's `Error` instead of throwing. When a reply has no `Error` body, such as when the proxy answers because api is down, `callApi` makes one from the status with api's codes and wording. No other `fetch` to `/api`.
+- **Styling.** MUI components, the `sx` prop and the theme. `AppRouterCacheProvider` in the root layout sends MUI's styles with the server-rendered HTML, so the first paint already looks right. Links and buttons with an `href` use Next's `Link`, set in the theme, so never pass `component={NextLink}`.
 - **Networking.** Only same-origin `/api` and `/ws`. No hardcoded hosts, no secrets in client code or `NEXT_PUBLIC_*` variables. The app is always served over HTTPS, so HTTPS-only browser APIs are fine.
 - **Data.** Pages that talk to `api` are client components, and the Next server never calls `api`.
 - **React.** Effects clean up their sockets, terminals and subscriptions. Large lists and graphs avoid needless re-renders.
