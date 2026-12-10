@@ -6,6 +6,7 @@ export const colors = {
   well: "#0D0D0E",
   line: "rgba(255, 255, 255, 0.08)",
   lineStrong: "rgba(255, 255, 255, 0.18)",
+  backdrop: "rgba(0, 0, 0, 0.6)",
   selection: "rgba(255, 255, 255, 0.22)",
   text: "#F2F2F4",
   textSecondary: "#A6A6AD",

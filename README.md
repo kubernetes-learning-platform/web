@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell (theme, root layout and header) and the REST client are in; the screens are still to come, and there are no tests yet.
+**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`; the lab is still to come, and there are no tests yet.
 
 ---
 
@@ -46,6 +46,15 @@ As a result, elements on the canvas originate only from actual cluster state, an
 | `/` | Scenario list with your progress, blank cluster start, resume the active session |
 | `/session/[id]` | The lab: topology canvas, terminal, scenario panel, helper chat, config inspector |
 | `/session/[id]/replay` | The same lab, fed from the event log instead of the socket |
+
+### Screens so far
+
+- **Signing in.** `/login` takes a name, which is the account, so the same name signs back into the same sessions. api trims it and refuses an empty one or one over 40 characters, and the form shows api's message. A page that needs an account wraps its content in `RequireSignIn`. When `GET /api/auth/me` says 401, it sends you to `/login?next=<path>`, and signing in brings you back there. `next` must be a path on this site.
+- **Header.** On sign-in and home: the app's name, which links home, and, once signed in, your name and **Sign out**. The lab has a toolbar of its own.
+- **Home** (`/`). With no active session, it offers **Start a blank cluster**, which opens `/session/[id]`. With an active session (queued, starting, live or reconnecting), it shows its status and how long it has run, with **Resume** and **End session**, which asks first. If another tab started a session in the meantime, starting gets 409 from `api`, and home shows that session with Resume instead. The scenario list comes with the scenarios.
+- **`/session/[id]`** has the lab's toolbar, with the way back, the session's name, its status and its running time. Below it, the session's state from `GET /api/sessions/{id}`, asked again every two seconds while the session is queued, starting or reconnecting. The socket and the lab replace that part (web#8).
+
+The signed-in account lives in `state/account/accountStore.ts` (Zustand), filled only in the browser. A call that gets 401 marks the account signed out, which sends the page to `/login`.
 
 ## UI principles
 
@@ -98,16 +107,20 @@ web/
 │   │   ├── login/
 │   │   └── session/[id]/    # the lab, and replay/
 │   ├── components/          # what more than one page uses
+│   │   ├── account/         # RequireSignIn, the account menu
 │   │   ├── header/          # TopBar, AppHeader
-│   │   ├── page/            # CenteredPage
+│   │   ├── icon/
+│   │   ├── notice/          # messages, with a status shape
+│   │   ├── page/            # CenteredPage, WidePage, Loading
+│   │   ├── status/          # status shapes, session status, running time
 │   │   ├── topology/        # canvas, node cards, pod chips, edges, elkjs layout
 │   │   ├── chat/            # chat panel, question card
 │   │   ├── terminal/        # xterm.js
 │   │   ├── inspector/       # Monaco
 │   │   ├── timeline/
-│   │   └── session/         # scenario panel, queued screen
-│   ├── lib/                 # api/ (REST client), socket/, constants.ts
-│   ├── state/               # session and scenario stores, topology + view reducers
+│   │   └── scenario/        # scenario panel
+│   ├── lib/                 # api/ (REST client), session/ (phases), socket/, constants.ts
+│   ├── state/               # account/; later session and scenario stores, topology + view reducers
 │   ├── theme/               # design tokens (constants.ts) and the MUI theme
 │   └── biome.json           # this repo's own lint rules
 ├── lint/                    # Biome plugins for those rules

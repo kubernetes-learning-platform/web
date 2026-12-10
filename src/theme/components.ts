@@ -82,4 +82,86 @@ export const components: ThemeOptions["components"] = {
       },
     },
   },
+  MuiOutlinedInput: {
+    styleOverrides: {
+      root: {
+        height: 48,
+        borderRadius: radii.large,
+        backgroundColor: colors.well,
+        fontSize: rem(17),
+        "& .MuiOutlinedInput-notchedOutline": {
+          borderColor: colors.lineStrong,
+          transition: `border-color ${motion.duration} ${motion.easing}`,
+        },
+        "&:hover:not(.Mui-focused, .Mui-error, .Mui-disabled) .MuiOutlinedInput-notchedOutline": {
+          borderColor: colors.textHint,
+        },
+        "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderWidth: 1 },
+        variants: [
+          {
+            props: { size: "small" },
+            style: { height: 36, borderRadius: radii.control, fontSize: rem(14) },
+          },
+        ],
+      },
+      input: { padding: "0 14px", height: "100%", "&:focus-visible": { outline: "none" } },
+    },
+  },
+  MuiFormHelperText: {
+    styleOverrides: {
+      root: {
+        margin: 0,
+        fontSize: rem(13),
+        lineHeight: 18 / 13,
+        "&:not(.Mui-error)": { color: colors.textHint },
+      },
+    },
+  },
+  MuiAlert: {
+    styleOverrides: {
+      root: {
+        alignItems: "center",
+        padding: "6px 14px",
+        borderRadius: radii.card,
+        variants: [
+          {
+            props: { variant: "standard" },
+            style: { backgroundColor: colors.raised, color: colors.text },
+          },
+        ],
+      },
+      icon: { marginRight: 10, padding: 0, opacity: 1 },
+      message: { padding: "6px 0" },
+      action: { alignItems: "center", marginRight: -6, padding: "0 0 0 16px" },
+    },
+  },
+  MuiSnackbarContent: {
+    styleOverrides: {
+      root: {
+        borderRadius: radii.card,
+        backgroundColor: colors.raised,
+        color: colors.text,
+      },
+    },
+  },
+  MuiBackdrop: {
+    styleOverrides: {
+      root: { "&:not(.MuiBackdrop-invisible)": { backgroundColor: colors.backdrop } },
+    },
+  },
+  MuiDialog: {
+    defaultProps: { maxWidth: "xs", fullWidth: true },
+    styleOverrides: { paper: { backgroundColor: colors.raised } },
+  },
+  MuiDialogTitle: {
+    styleOverrides: {
+      root: { padding: "20px 20px 8px", fontSize: rem(17), lineHeight: 24 / 17 },
+    },
+  },
+  MuiDialogContent: {
+    styleOverrides: { root: { padding: "0 20px 12px" } },
+  },
+  MuiDialogActions: {
+    styleOverrides: { root: { padding: "12px 20px 20px" } },
+  },
 };

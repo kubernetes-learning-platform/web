@@ -1,0 +1,28 @@
+import Button from "@mui/material/Button";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogTitle from "@mui/material/DialogTitle";
+import type { EndSessionDialogProps } from "./types";
+
+export function EndSessionDialog({ open, ending, onCancel, onEnd }: EndSessionDialogProps) {
+  return (
+    <Dialog open={open} onClose={ending ? undefined : onCancel}>
+      <DialogTitle>End your session?</DialogTitle>
+      <DialogContent>
+        <DialogContentText>
+          Its cluster is deleted with everything on it. This cannot be undone.
+        </DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onCancel} disabled={ending}>
+          Cancel
+        </Button>
+        <Button color="error" loading={ending} onClick={onEnd}>
+          End session
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

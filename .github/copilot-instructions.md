@@ -13,6 +13,7 @@ This repo is the Next.js (App Router) frontend of kubernetes-learning-platform, 
 - **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
 - **Types.** Use the generated types from `@kubernetes-learning-platform/contracts`. Never hand-write message types.
 - **REST.** Calls to `api` go through `callApi` in `lib/api/callApi.ts`. Flag any other `fetch` to `/api`, and code that ignores a failed `ApiResult`.
+- **Sign-in.** Pages that need an account wrap their content in `RequireSignIn`, and a 401 from any call goes to `accountStore`'s `signedOut()`. Flag a redirect target taken from the URL that isn't checked to be a path on this site.
 - **Design.** Screens follow [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md): one dark theme, white for the one primary button, a shape plus a word for every state, no shadows. Blue (`palette.helper`) is only for the helper. Flag blue anywhere else, a light theme, or a state shown by color alone.
 - **Styling.** MUI components with `sx` and the theme in `src/theme/`. Flag color, font or radius values that don't come from it.
 - **Structure.** A page's own code lives in its `app/` folder, and pages never import each other. Shared code goes in `components/`, `state/` or `lib/`. One component per `.tsx` file; types in `types.ts`, fixed values in `constants.ts`, pure functions in `utils.ts`, hooks in `use<Name>.ts`. Flag a `biome-ignore` that gets around these rules.

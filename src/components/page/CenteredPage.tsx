@@ -1,8 +1,8 @@
 import Stack from "@mui/material/Stack";
 import { AppHeader } from "@/components/header/AppHeader";
-import type { CenteredPageProps } from "./types";
+import type { PageProps } from "./types";
 
-export function CenteredPage({ children }: CenteredPageProps) {
+export function CenteredPage({ children }: PageProps) {
   return (
     <Stack sx={{ minHeight: "100vh" }}>
       <AppHeader />

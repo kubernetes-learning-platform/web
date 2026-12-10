@@ -1,4 +1,5 @@
 import Link from "@mui/material/Link";
+import { AccountMenu } from "@/components/account/AccountMenu";
 import { appName } from "@/lib/constants";
 import { TopBar } from "./TopBar";
 
@@ -15,6 +16,7 @@ export function AppHeader() {
           {appName}
         </Link>
       }
+      end={<AccountMenu />}
     />
   );
 }

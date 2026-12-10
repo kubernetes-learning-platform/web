@@ -16,7 +16,7 @@ The Next.js (App Router) frontend of kubernetes-learning-platform, a live Kubern
 Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs for the canvas, xterm.js for the terminal, Monaco for the inspector, Zustand for state, protobuf-es for messages, Biome for lint and format. MUI for components and theming, with `@mui/material-nextjs`. No Tailwind.
 
 - **Owners:** Angela and Matea, who split `api` and `web` by feature.
-- **Status:** in progress. The scaffold (web#1) and the MUI shell with the REST client (web#5) are in; the screens are not. There are no tests yet.
+- **Status:** in progress. The scaffold (web#1), the MUI shell with the REST client (web#5), and sign-in with the home screen (web#6) are in; the lab is not. There are no tests yet.
 - **Design docs:** `README.md` here, and ARCHITECTURE §4.4 and FEATURES in the `docs` repo. Where they disagree, the `docs` repo wins.
 - **Visual design:** [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the `docs` repo, taken from the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. Read it before you write or change any screen. See [Visual design](#visual-design).
 
@@ -26,9 +26,9 @@ Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs
 web/
 ├── src/
 │   ├── app/            # one folder per page: (home)/, login/, session/[id]/, session/[id]/replay/; layout.tsx has the MUI providers
-│   ├── components/     # shared by pages: header/, page/; later topology/, chat/, terminal/, inspector/, timeline/
-│   ├── lib/            # api/ (callApi), constants.ts; later socket/
-│   ├── state/          # later: session and scenario stores, topology + view reducers
+│   ├── components/     # shared by pages: account/, header/, icon/, notice/, page/, status/; later topology/, chat/, terminal/, inspector/, timeline/
+│   ├── lib/            # api/ (callApi), session/ (phases), constants.ts; later socket/
+│   ├── state/          # account/; later session and scenario stores, topology + view reducers
 │   ├── theme/          # the design's tokens (constants.ts) and the MUI theme made from them
 │   └── biome.json      # this repo's own lint rules: the structure below
 ├── lint/               # the Biome plugins those rules use
@@ -63,7 +63,7 @@ Every screen follows the Kubernetes lab interface design. [DESIGN.md](https://gi
 - **One dark theme.** It doesn't follow the system setting, and there is no light theme.
 - **White is the action color.** A screen has one primary button (`variant="contained"`). Other buttons are `contained` with `color="secondary"`, or `text` when they should stay quiet.
 - **Blue belongs to the helper.** `palette.helper` is only for what the helper did, is doing or asks about. Never use blue for links, buttons, focus or status.
-- **A shape and a word carry every state.** Color only repeats what they say.
+- **A shape and a word carry every state.** Color only repeats what they say. Use `StatusGlyph` and `SessionStatus` from `components/status/`, and `Notice` for messages.
 - **Depth comes from tone.** Window, panel, raised, hover. No shadows, and borders only where the design has them.
 - **Use the theme.** Colors, type, radii and component styles come from `src/theme/`. If the design needs a value the theme doesn't have, add it there. A color value anywhere else fails CI.
 - **When the design doesn't cover something,** build it from what's there, and say so in the PR.
@@ -100,6 +100,7 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 - **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
 - **Types.** Use the generated types from `@kubernetes-learning-platform/contracts`. Never hand-write message types.
 - **REST.** Call `api` only through `callApi` in `lib/api/callApi.ts`, which reads and writes the contracts types and returns failures as api's `Error` instead of throwing. When a reply has no `Error` body, such as when the proxy answers because api is down, `callApi` makes one from the status with api's codes and wording. No other `fetch` to `/api`.
+- **Sign-in.** A page that needs an account wraps its content in `RequireSignIn`, which sends a signed-out browser to `/login?next=<path>`. Signing in follows `next` only when it's a path on this site, so a crafted link can't send the learner elsewhere. A call that gets 401 calls `signedOut()` on `accountStore`. Only the browser fills `accountStore`: the server renders every page with the account unknown, so nothing leaks between requests. Components that read the URL (`useSearchParams`, `useParams`) sit inside `Suspense` in their `page.tsx`, which Cache Components requires.
 - **Styling.** MUI components, the `sx` prop and the theme. `AppRouterCacheProvider` in the root layout sends MUI's styles with the server-rendered HTML, so the first paint already looks right. Links and buttons with an `href` use Next's `Link`, set in the theme, so never pass `component={NextLink}`.
 - **Networking.** Only same-origin `/api` and `/ws`. No hardcoded hosts, no secrets in client code or `NEXT_PUBLIC_*` variables. The app is always served over HTTPS, so HTTPS-only browser APIs are fine.
 - **Data.** Pages that talk to `api` are client components, and the Next server never calls `api`.
