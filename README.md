@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell (theme, root layout and header) and the REST client are in; the screens are still to come, and there are no tests yet.
+**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`; the lab is still to come, and there are no tests yet.
 
 ---
 
@@ -46,6 +46,15 @@ As a result, elements on the canvas originate only from actual cluster state, an
 | `/` | Scenario list with your progress, blank cluster start, resume the active session |
 | `/session/[id]` | The lab: topology canvas, terminal, scenario panel, helper chat, config inspector |
 | `/session/[id]/replay` | The same lab, fed from the event log instead of the socket |
+
+### Screens so far
+
+- **Signing in.** `/login` takes a name, which is the account, so the same name signs back into the same sessions. api trims it and refuses an empty one or one over 40 characters, and the form shows api's message. A page that needs an account wraps its content in `RequireSignIn`. When `GET /api/auth/me` says 401, it sends you to `/login?next=<path>`, and signing in brings you back there. `next` must be a path on this site.
+- **Header.** On every page: the app's name, which links home, and, once signed in, your name and **Sign out**.
+- **Home** (`/`). With no active session, it offers a **blank cluster** and **Start**, which opens `/session/[id]`. With an active session (queued, starting, live or reconnecting), it shows its phase with **Resume** and **End**, and End asks first. If another tab started a session in the meantime, Start gets 409 from `api`, and home shows that session with Resume instead. The scenario list comes with the scenarios.
+- **`/session/[id]`** shows the session's phase from `GET /api/sessions/{id}` for now. The lab replaces it (web#8).
+
+The signed-in account lives in `state/accountStore.ts` (Zustand), filled only in the browser. A call that gets 401 marks the account signed out, which sends the page to `/login`.
 
 ## UI principles
 
