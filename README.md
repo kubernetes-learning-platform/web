@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Angela and Matea, by feature · **Status:** scaffolded. One page renders and CI checks it; there are no tests yet.
+**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell (theme, root layout and header) and the REST client are in; the screens are still to come, and there are no tests yet.
 
 ---
 
@@ -29,7 +29,7 @@ The main screen is the lab at `/session/[id]`:
 
 ### Data flow
 
-1. `lib/socket.ts` maintains the WebSocket to `api` and decodes each binary Protobuf message.
+1. `lib/socket/` maintains the WebSocket to `api` and decodes each binary Protobuf message.
 2. Cluster messages update the **topology** store, which starts from a full snapshot and applies numbered diffs in order.
 3. View messages from the helper update the **view** store, which controls the camera, highlights and annotations.
 4. The canvas renders the topology store through the view store.
@@ -65,32 +65,62 @@ Replay runs the exact same reducers. It's just a different message source.
 
 | Module | Role |
 |---|---|
-| `lib/socket.ts` | WebSocket client: protobuf-es encode/decode, reconnect + `Resync{afterSeq}` |
-| `lib/api.ts` | REST client |
+| `lib/socket/` | WebSocket client: protobuf-es encode/decode, reconnect + `Resync{afterSeq}` |
+| `lib/api/` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error` |
 | `state/` | Zustand stores: `topologyReducer` (applies snapshots and diffs by revision), `viewReducer` (intents → camera), scenario, chat, helper state |
 | `components/` | `TopologyCanvas` (React Flow + elkjs), `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
+
+### REST client
+
+`lib/api/callApi.ts` is the only way to call `api`'s REST endpoints. It calls same-origin `/api`, so the sign-in cookie goes along, and reads and writes proto3 JSON with protobuf-es as the contracts types. It doesn't throw: every call returns `{ ok: true, value }` or `{ ok: false, status, error }`, where `error` is api's `Error` body. When there is no body, such as when the proxy answers because api is down, `error` is made from the status, and status 0 means api couldn't be reached. Fields from a newer api are ignored. Only aborting through the signal rejects.
+
+```ts
+const me = await callApi("GET", "/auth/me", UserSchema);
+const user = await callApi("POST", "/auth/login", UserSchema, {
+  body: body(LoginRequestSchema, { displayName }),
+});
+const out = await callApi("POST", "/auth/logout", null); // null: no reply body
+```
+
+## Design
+
+Every screen follows the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the docs repo describes it: the colors, type, spacing, status shapes and wording, and what each screen shows. `src/theme/constants.ts` has the same values in code, and `src/theme/theme.ts` turns them into the MUI theme, so components use the theme and never a color of their own.
 
 ## Layout
 
 ```
 web/
 ├── src/
-│   ├── app/                 # login/, page.tsx, session/[id]/, session/[id]/replay/
-│   ├── components/
+│   ├── app/                 # one folder per page, with everything only that page uses
+│   │   ├── layout.tsx       # MUI providers, the theme, the font
+│   │   ├── not-found.tsx
+│   │   ├── (home)/
+│   │   ├── login/
+│   │   └── session/[id]/    # the lab, and replay/
+│   ├── components/          # what more than one page uses
+│   │   ├── header/          # TopBar, AppHeader
+│   │   ├── page/            # CenteredPage
 │   │   ├── topology/        # canvas, node cards, pod chips, edges, elkjs layout
 │   │   ├── chat/            # chat panel, question card
 │   │   ├── terminal/        # xterm.js
 │   │   ├── inspector/       # Monaco
 │   │   ├── timeline/
 │   │   └── session/         # scenario panel, queued screen
-│   ├── lib/                 # api.ts, socket.ts
-│   └── state/               # session and scenario stores, topology + view reducers
-├── next.config.ts           # standalone output, Cache Components, Partial Prefetching
+│   ├── lib/                 # api/ (REST client), socket/, constants.ts
+│   ├── state/               # session and scenario stores, topology + view reducers
+│   ├── theme/               # design tokens (constants.ts) and the MUI theme
+│   └── biome.json           # this repo's own lint rules
+├── lint/                    # Biome plugins for those rules
+├── next.config.ts           # standalone output, Cache Components, Partial Prefetching, no agent rules
 ├── .npmrc                   # the @kubernetes-learning-platform scope from GitHub Packages
 ├── compose.yaml             # local dev only: includes platform's dev Compose (Postgres, Caddy)
 ├── Dockerfile               # Next.js standalone server on node:24-alpine, port 3000
 └── .github/workflows/       # ci.yml, contracts-bump.yml, lint-sync.yml
 ```
+
+### Where code goes
+
+Each page has its own folder in `app/`, and pages never import each other. Code that a second page needs moves to `components/`, `state/` or `lib/`. In every folder, types go in `types.ts`, fixed values in `constants.ts`, pure functions in `utils.ts`, and each component and hook in a file of its own. Biome checks this, so `npm run lint` and CI fail when a file breaks it. [AGENTS.md](AGENTS.md#structure) has the details.
 
 ## Packages
 
@@ -114,7 +144,7 @@ The version is pinned exactly in `package.json`, without `^` or `~`, so the upda
 
 ## Local development
 
-Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)). `npm ci`, then `npm run dev` serves the app on `http://localhost:3000`. Open it through Caddy on `http://localhost:8080`, so `/api` and `/ws` reach api on the same origin: `docker compose up -d --wait` in this repo starts Caddy and Postgres. `compose.yaml` includes `platform`'s dev Compose, so clone `platform` next to this repo; it's the same stack `api` starts, and `docker compose down` stops it. `npm run lint`, `npm run build` and `npm run typecheck` run the same checks as CI, and the `docker build` command under [Packages](#packages) builds the image. Styling: MUI, set up with `@mui/material-nextjs` (web#5). No Tailwind. There are no tests yet.
+Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)). `npm ci`, then `npm run dev` serves the app on `http://localhost:3000`. Open it through Caddy on `http://localhost:8080`, so `/api` and `/ws` reach api on the same origin: `docker compose up -d --wait` in this repo starts Caddy and Postgres. `compose.yaml` includes `platform`'s dev Compose, so clone `platform` next to this repo; it's the same stack `api` starts, and `docker compose down` stops it. `npm run lint`, `npm run build` and `npm run typecheck` run the same checks as CI, and the `docker build` command under [Packages](#packages) builds the image. Styling: MUI, with `@mui/material-nextjs`'s `AppRouterCacheProvider` and a `ThemeProvider` in the root layout, so the styles arrive with the server's HTML. The theme is in `src/theme/` and has one dark look, whatever the system setting. The font is the system font on a Mac and Inter elsewhere, which `next/font` downloads at build time and serves from the app. No Tailwind. There are no tests yet.
 
 No real sandbox needed. Run api with the **fake sandbox**. It drives the socket with a scripted cluster, so the canvas, scenario panel, chat and terminal can be built before any real sandbox exists.
 

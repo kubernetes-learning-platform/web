@@ -1,0 +1,123 @@
+{
+  "root": false,
+  "extends": "//",
+  "plugins": [
+    {
+      "path": "../lint/types-in-types-files.grit",
+      "includes": ["**/*.ts", "**/*.tsx", "!**/types.ts"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/components-only.grit",
+      "includes": ["**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/no-color-literals.grit",
+      "includes": ["**/*.ts", "**/*.tsx", "!**/theme/constants.ts"],
+      "resolutionKind": "config"
+    }
+  ],
+  "linter": {
+    "rules": {
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["@/app/**"],
+                "message": "A page's files belong to that page. Move shared code to components/, lib/ or state/."
+              },
+              {
+                "group": ["../**"],
+                "message": "Import your own folder with ./ and everything else with @/."
+              }
+            ]
+          }
+        },
+        "useComponentExportOnlyModules": {
+          "level": "error",
+          "options": { "allowExportNames": ["metadata"] }
+        }
+      },
+      "suspicious": {
+        "noImportCycles": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/lib/**", "**/theme/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "@/components/**", "@/state/**"],
+                    "message": "lib/ and theme/ are the lowest layer and import nothing above them."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import your own folder with ./ and everything else with @/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/state/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "@/components/**"],
+                    "message": "state/ imports only lib/ and other state/ folders."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import your own folder with ./ and everything else with @/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/app/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "./*/**"],
+                    "message": "A page imports only its own folder and shared code, never another page."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import your own folder with ./ and everything else with @/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
