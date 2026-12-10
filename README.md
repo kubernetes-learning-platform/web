@@ -93,14 +93,14 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 
 ### Topology state
 
-`state/topologyReducer.ts` is the pure function the canvas, and later replay, draws from. `applyTopology(topology, message)` takes a `TopologySnapshot` or a `TopologyDiff`, the `ServerMessage` bodies that `isTopologyMessage` picks out, and returns the next state: `revision`, `entities` and `edges` by ID, and `needsResync`.
+`state/topology/topologyReducer.ts` is the pure function the canvas, and later replay, draws from. `applyTopology(topology, message)` takes a `TopologySnapshot` or a `TopologyDiff`, the `ServerMessage` bodies that `isTopologyMessage` picks out, and returns the next state: `revision`, `entities` and `edges` by ID, and `needsResync`.
 
 - A snapshot replaces the whole graph and clears `needsResync`, even at an older revision, as after a sandbox restart.
 - A diff applies when its `fromRevision` is the current revision. One whose `toRevision` isn't newer is stale and changes nothing.
 - Any other diff, or a diff before the first snapshot, is a gap. `needsResync` turns on, the graph stays as it was, and diffs are ignored until the next snapshot. The socket client (web#8) then sends `Resync{afterSeq}`.
 - It never changes the state it's given, and keeps the parts a message didn't touch.
 
-`state/topologyStore.ts` holds the result in Zustand, with `apply(message)` and `reset()`, and two selectors: `entitiesOfKind(topology, kind)` and `edgesOfEntity(topology, id)`, also as the hooks `useEntitiesOfKind` and `useEdgesOfEntity`. An entity's edges are the ones from it and to it; an edge to a missing target is listed only under its source. A selector returns the same array until that kind's or that entity's items change, so a component re-renders only when its part of the graph does.
+`state/topology/topologyStore.ts` holds the result in Zustand, with `apply(message)` and `reset()`. `selectors.ts` next to it has two selectors, `entitiesOfKind(topology, kind)` and `edgesOfEntity(topology, id)`, also as the hooks `useEntitiesOfKind` and `useEdgesOfEntity`. An entity's edges are the ones from it and to it; an edge to a missing target is listed only under its source. A selector returns the same array until that kind's or that entity's items change, so a component re-renders only when its part of the graph does.
 ## Design
 
 Every screen follows the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the docs repo describes it: the colors, type, spacing, status shapes and wording, and what each screen shows. `src/theme/constants.ts` has the same values in code, and `src/theme/theme.ts` turns them into the MUI theme, so components use the theme and never a color of their own.
@@ -130,7 +130,7 @@ web/
 │   │   ├── timeline/
 │   │   └── scenario/        # scenario panel
 │   ├── lib/                 # api/ (REST client), session/ (phases), socket/, constants.ts
-│   ├── state/               # account/; later session and scenario stores, topology + view reducers
+│   ├── state/               # account/, topology/; later session and scenario stores, view reducer
 │   ├── theme/               # design tokens (constants.ts) and the MUI theme
 │   └── biome.json           # this repo's own lint rules
 ├── lint/                    # Biome plugins for those rules

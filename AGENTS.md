@@ -28,7 +28,7 @@ web/
 │   ├── app/            # one folder per page: (home)/, login/, session/[id]/, session/[id]/replay/; layout.tsx has the MUI providers
 │   ├── components/     # shared by pages: account/, header/, icon/, notice/, page/, status/; later topology/, chat/, terminal/, inspector/, timeline/
 │   ├── lib/            # api/ (callApi), session/ (phases), constants.ts; later socket/
-│   ├── state/          # account/; later session and scenario stores, topology + view reducers
+│   ├── state/          # account/, topology/; later session and scenario stores, view reducer
 │   ├── theme/          # the design's tokens (constants.ts) and the MUI theme made from them
 │   └── biome.json      # this repo's own lint rules: the structure below
 ├── lint/               # the Biome plugins those rules use
@@ -92,7 +92,7 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 
 - **The canvas draws only real cluster state.** Graph entities come only from `TopologySnapshot` / `TopologyDiff`, never from chat text or helper messages.
 - **The helper only moves the camera.** `ViewIntent` (`focus`, `highlight`, `annotate`, `show_config`) changes view state, never topology.
-- **Revisions.** Apply diffs in revision order, ignore stale ones, and on a gap resync with `Resync{afterSeq}`. Only `applyTopology` in `state/topologyReducer.ts` changes the graph. A snapshot always replaces it, even at an older revision after a sandbox restart. After a gap it sets `needsResync` and ignores diffs until the next snapshot. It's pure and never mutates its input, so replay can reuse it.
+- **Revisions.** Apply diffs in revision order, ignore stale ones, and on a gap resync with `Resync{afterSeq}`. Only `applyTopology` in `state/topology/topologyReducer.ts` changes the graph. A snapshot always replaces it, even at an older revision after a sandbox restart. After a gap it sets `needsResync` and ignores diffs until the next snapshot. It's pure and never mutates its input, so replay can reuse it.
 - **Link drops.** On `SessionStatus{reconnecting}`, show a banner and hold the canvas on its last state until the next `TopologySnapshot` replaces it.
 - **Replay uses the same reducers.** Replay is only a different message source. No replay-only rendering paths.
 - **The learner drives.** The terminal and the editable inspector are writable by default, and read-only with a Stop button only during `HelperState{acting}`. Everything except the chat works with no LLM.
@@ -104,7 +104,7 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 - **Styling.** MUI components, the `sx` prop and the theme. `AppRouterCacheProvider` in the root layout sends MUI's styles with the server-rendered HTML, so the first paint already looks right. Links and buttons with an `href` use Next's `Link`, set in the theme, so never pass `component={NextLink}`.
 - **Networking.** Only same-origin `/api` and `/ws`. No hardcoded hosts, no secrets in client code or `NEXT_PUBLIC_*` variables. The app is always served over HTTPS, so HTTPS-only browser APIs are fine.
 - **Data.** Pages that talk to `api` are client components, and the Next server never calls `api`.
-- **React.** Effects clean up their sockets, terminals and subscriptions. Large lists and graphs avoid needless re-renders. `topologyStore`'s selectors return the same array while a kind's or an entity's items are unchanged, because in Zustand 5 a selector that returns a new array on every call makes React render in a loop. New selectors keep that, or use `useShallow`.
+- **React.** Effects clean up their sockets, terminals and subscriptions. Large lists and graphs avoid needless re-renders. The selectors in `state/topology/selectors.ts` return the same array while a kind's or an entity's items are unchanged, because in Zustand 5 a selector that returns a new array on every call makes React render in a loop. New selectors keep that, or use `useShallow`.
 - **Accessibility.** Interactive elements are reachable by keyboard and have labels.
 - **No comments in code.** Hand-written TypeScript has no comments. Anything a reader needs that the names can't say, such as why a check exists, goes in this file instead, or in `README.md` when it describes behavior. Generated files such as `next-env.d.ts` stay as generated, and tool directives such as `biome-ignore` are allowed.
 
