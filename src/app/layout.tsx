@@ -10,7 +10,6 @@ export const metadata: Metadata = {
   description: "A live Kubernetes lab with an optional AI helper.",
 };
 
-// AppRouterCacheProvider collects MUI's styles while the server renders, so they arrive with the HTML.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">

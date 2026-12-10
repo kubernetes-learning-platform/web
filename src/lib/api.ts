@@ -12,14 +12,8 @@ import {
   ErrorSchema,
 } from "@kubernetes-learning-platform/contracts";
 
-// The REST client for api. Every call goes to same-origin /api, so the browser sends the sign-in cookie. Only the
-// browser calls it: pages that talk to api are client components, and the Next server never calls api.
-// Bodies are proto3 JSON, read and written by protobuf-es as the contracts types.
-
 export type { ApiError };
 
-// A failed call returns api's Error body, or one made up from the status when there is none, such as when the
-// proxy answers because api is down. Status 0 means api couldn't be reached at all.
 export type ApiResult<T> =
   | { ok: true; status: number; value: T }
   | { ok: false; status: number; error: ApiError };
@@ -36,7 +30,6 @@ export type CallOptions = {
   signal?: AbortSignal;
 };
 
-// Pairs a message's schema with its fields, as a request body: body(LoginRequestSchema, { displayName }).
 export function body<Desc extends DescMessage>(
   schema: Desc,
   value: MessageInitShape<Desc>,
@@ -44,9 +37,6 @@ export function body<Desc extends DescMessage>(
   return { schema, value };
 }
 
-// Calls api at /api + path and reads the reply as the response message:
-// callApi("GET", "/auth/me", UserSchema). Pass null as the response for a reply with no body, such as 204.
-// Aborting through the signal rejects, as fetch does; every other failure is returned, not thrown.
 export function callApi<Res extends DescMessage>(
   method: Method,
   path: string,
@@ -131,7 +121,6 @@ async function readError(reply: Response): Promise<ApiError> {
   }
 }
 
-// The same codes and wording api uses for these statuses.
 function errorFor(status: number): MessageInitShape<typeof ErrorSchema> {
   switch (status) {
     case 401:

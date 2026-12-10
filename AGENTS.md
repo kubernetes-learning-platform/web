@@ -64,12 +64,13 @@ npm with Node 24. There are no tests yet. Before saying a change is done, run wh
 - **Helper questions.** `AgentQuestion` shows the helper's options plus free text, and doesn't block the terminal.
 - **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
 - **Types.** Use the generated types from `@kubernetes-learning-platform/contracts`. Never hand-write message types.
-- **REST.** Call `api` only through `callApi` in `lib/api.ts`, which reads and writes the contracts types and returns failures as api's `Error` instead of throwing. No other `fetch` to `/api`.
-- **Styling.** MUI components, the `sx` prop and theme values from `src/theme.ts`. No hardcoded colors, since the theme switches between light and dark.
+- **REST.** Call `api` only through `callApi` in `lib/api.ts`, which reads and writes the contracts types and returns failures as api's `Error` instead of throwing. When a reply has no `Error` body, such as when the proxy answers because api is down, `callApi` makes one from the status with api's codes and wording. No other `fetch` to `/api`.
+- **Styling.** MUI components, the `sx` prop and theme values from `src/theme.ts`. No hardcoded colors, since the theme switches between light and dark. It follows the system setting through a CSS media query, so the page has the right colors before any script runs, and `AppRouterCacheProvider` in the root layout sends MUI's styles with the server-rendered HTML.
 - **Networking.** Only same-origin `/api` and `/ws`. No hardcoded hosts, no secrets in client code or `NEXT_PUBLIC_*` variables. The app is always served over HTTPS, so HTTPS-only browser APIs are fine.
 - **Data.** Pages that talk to `api` are client components, and the Next server never calls `api`.
 - **React.** Effects clean up their sockets, terminals and subscriptions. Large lists and graphs avoid needless re-renders.
 - **Accessibility.** Interactive elements are reachable by keyboard and have labels.
+- **No comments in code.** Hand-written TypeScript has no comments. Anything a reader needs that the names can't say, such as why a check exists, goes in this file instead, or in `README.md` when it describes behavior. Generated files such as `next-env.d.ts` stay as generated, and tool directives such as `biome-ignore` are allowed.
 
 ## Releases and dependencies
 
@@ -94,4 +95,4 @@ When a change touches this repo's design, layout, commands or conventions, updat
 
 ## Writing style
 
-Plain, professional wording in docs and comments. No emoji, no marketing tone. Files are UTF-8 with LF line endings, following `.editorconfig`.
+Plain, professional wording in docs. No emoji, no marketing tone. Files are UTF-8 with LF line endings, following `.editorconfig`.
