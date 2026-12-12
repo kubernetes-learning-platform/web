@@ -1,0 +1,27 @@
+engine biome(1.0)
+language js(typescript)
+
+or {
+  JsExport(export_clause=$clause) as $export where {
+    $clause <: not or {
+      JsFunctionDeclaration(),
+      JsVariableDeclarationClause()
+    }
+  },
+  JsExport(export_clause=JsFunctionDeclaration(id=$name)) as $export where {
+    $name <: not r"^use[A-Z].*"
+  },
+  JsVariableDeclarator(id=$name, initializer=$value) as $export where {
+    $export <: within JsExport(),
+    $export <: not within JsFunctionBody(),
+    or {
+      $name <: not r"^use[A-Z].*",
+      $value <: not JsInitializerClause(expression=or {
+        JsArrowFunctionExpression(),
+        JsFunctionExpression()
+      })
+    }
+  }
+} where {
+  register_diagnostic(span=$export, message="A hooks/ folder holds only hooks. Export only named use<Name> functions here, and move the rest to the parent folder's types.ts, constants.ts or utils.ts.")
+}

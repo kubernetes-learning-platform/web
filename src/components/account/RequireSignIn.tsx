@@ -6,8 +6,8 @@ import { useEffect } from "react";
 import { Notice } from "@/components/notice/Notice";
 import { Loading } from "@/components/page/Loading";
 import { useAccountStore } from "@/state/account/accountStore";
+import { useAccount } from "./hooks/useAccount";
 import type { RequireSignInProps } from "./types";
-import { useAccount } from "./useAccount";
 import { loginPath } from "./utils";
 
 export function RequireSignIn({ children }: RequireSignInProps) {

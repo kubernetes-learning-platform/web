@@ -1,8 +1,8 @@
 import type { ElkNode } from "elkjs/lib/elk-api";
 import { useEffect, useMemo, useState } from "react";
+import type { Layout, TopologyLayout } from "@/components/topology/types";
+import { computeLayout, layoutGraph } from "@/components/topology/utils";
 import type { Topology } from "@/state/topology/types";
-import type { Layout, TopologyLayout } from "./types";
-import { computeLayout, layoutGraph } from "./utils";
 
 export function useTopologyLayout(topology: Topology): TopologyLayout {
   const graph = useMemo(() => JSON.stringify(layoutGraph(topology)), [topology]);

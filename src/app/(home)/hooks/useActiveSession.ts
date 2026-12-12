@@ -7,12 +7,17 @@ import {
 } from "@kubernetes-learning-platform/contracts";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { sessionEndedNotice } from "@/app/(home)/constants";
+import type {
+  ActiveSession,
+  ActiveSessionState,
+  HomeNotice,
+  PendingAction,
+} from "@/app/(home)/types";
 import { callApi } from "@/lib/api/callApi";
 import { body } from "@/lib/api/utils";
 import { isActive } from "@/lib/session/utils";
 import { useAccountStore } from "@/state/account/accountStore";
-import { sessionEndedNotice } from "./constants";
-import type { ActiveSession, ActiveSessionState, HomeNotice, PendingAction } from "./types";
 
 export function useActiveSession(): ActiveSession {
   const router = useRouter();

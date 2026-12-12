@@ -9,6 +9,6 @@ or {
   JsFunctionDeclaration(id=$name) as $function where {
     $function <: not within JsFunctionBody(),
     $name <: r"^[a-z].*",
-    register_diagnostic(span=$function, message="A .tsx file holds one component. Move helpers to utils.ts and hooks to their own use*.ts file.")
+    register_diagnostic(span=$function, message="A .tsx file holds one component. Move helpers to utils.ts and hooks to hooks/use<Name>.ts.")
   }
 }

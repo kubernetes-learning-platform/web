@@ -7,14 +7,14 @@ import { Loading } from "@/components/page/Loading";
 import { useTopologyStore } from "@/state/topology/topologyStore";
 import { BoxNode } from "./BoxNode";
 import { fitOptions, staleOpacity, zoom } from "./constants";
+import { useFollowGraph } from "./hooks/useFollowGraph";
+import { useTopologyLayout } from "./hooks/useTopologyLayout";
 import { LaneNode } from "./LaneNode";
 import { LayoutNotice } from "./LayoutNotice";
 import { MissingNode } from "./MissingNode";
 import { PodNode } from "./PodNode";
 import { TopologyEdge } from "./TopologyEdge";
 import type { TopologyCanvasProps } from "./types";
-import { useFollowGraph } from "./useFollowGraph";
-import { useTopologyLayout } from "./useTopologyLayout";
 import { flowGraph } from "./utils";
 
 export function TopologyCanvas({ stale }: TopologyCanvasProps) {

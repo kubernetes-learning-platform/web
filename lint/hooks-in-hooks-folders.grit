@@ -1,0 +1,15 @@
+engine biome(1.0)
+language js(typescript)
+
+or {
+  JsFunctionDeclaration(id=$name) as $hook,
+  JsFunctionExportDefaultDeclaration(id=$name) as $hook,
+  JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=or {
+    JsArrowFunctionExpression(),
+    JsFunctionExpression()
+  })) as $hook
+} where {
+  $hook <: not within JsFunctionBody(),
+  $name <: r"^use[A-Z].*",
+  register_diagnostic(span=$hook, message="A hook lives in the hooks/ folder of the folder that uses it. Move it to hooks/use<Name>.ts.")
+}

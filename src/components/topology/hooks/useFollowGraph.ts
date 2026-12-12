@@ -1,8 +1,13 @@
 import type { ReactFlowInstance } from "@xyflow/react";
 import { useCallback, useEffect, useRef } from "react";
-import { fitOptions, refitDuration } from "./constants";
-import type { FlowGraph, FollowGraph, TopologyFlowEdge, TopologyFlowNode } from "./types";
-import { boundsOf, contains, visibleArea } from "./utils";
+import { fitOptions, refitDuration } from "@/components/topology/constants";
+import type {
+  FlowGraph,
+  FollowGraph,
+  TopologyFlowEdge,
+  TopologyFlowNode,
+} from "@/components/topology/types";
+import { boundsOf, contains, visibleArea } from "@/components/topology/utils";
 
 export function useFollowGraph(graph: FlowGraph | null): FollowGraph {
   const boxElement = useRef<HTMLDivElement | null>(null);

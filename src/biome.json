@@ -16,6 +16,16 @@
       "path": "../lint/no-color-literals.grit",
       "includes": ["**/*.ts", "**/*.tsx", "!**/theme/constants.ts"],
       "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/hooks-in-hooks-folders.grit",
+      "includes": ["**/*.ts", "!**/hooks/**"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/hooks-only.grit",
+      "includes": ["**/hooks/**"],
+      "resolutionKind": "config"
     }
   ],
   "linter": {
@@ -105,8 +115,80 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@/app/**", "./*/**"],
+                    "group": ["@/app/**", "./*/**", "!./hooks/*"],
                     "message": "A page imports only its own folder and shared code, never another page."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import your own folder with ./ and everything else with @/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/app/**/hooks/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "./*/**"],
+                    "message": "A page's hooks import other hooks with ./ and their own page with @/app/<page>/, never another page. A page that gets a hooks/ folder needs its own override in src/biome.json."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import your own folder with ./ and everything else with @/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/app/(home)/hooks/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "./*/**", "!@/app/(home)/*"],
+                    "message": "A page's hooks import other hooks with ./ and their own page with @/app/<page>/, never another page."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import your own folder with ./ and everything else with @/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/app/session/\\[id\\]/hooks/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "./*/**", "!@/app/session/\\[id\\]/*"],
+                    "message": "A page's hooks import other hooks with ./ and their own page with @/app/<page>/, never another page."
                   },
                   {
                     "group": ["../**"],

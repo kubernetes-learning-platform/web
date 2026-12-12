@@ -2,8 +2,8 @@
 
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 import Box from "@mui/material/Box";
+import { useNow } from "./hooks/useNow";
 import type { ElapsedTimeProps } from "./types";
-import { useNow } from "./useNow";
 import { formatElapsed } from "./utils";
 
 export function ElapsedTime({ since }: ElapsedTimeProps) {

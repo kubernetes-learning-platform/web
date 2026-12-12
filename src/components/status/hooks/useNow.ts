@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { clockTickMs } from "./constants";
+import { clockTickMs } from "@/components/status/constants";
 
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
