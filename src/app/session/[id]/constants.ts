@@ -1,5 +1,5 @@
-import { Health, SessionPhase } from "@kubernetes-learning-platform/contracts";
-import type { HealthStatus, StageText } from "./types";
+import { SessionPhase } from "@kubernetes-learning-platform/contracts";
+import type { StageText } from "./types";
 
 export const unopenedTitle = "This session did not open";
 
@@ -47,20 +47,6 @@ export const clusterPhases: ReadonlySet<SessionPhase> = new Set([
 export const reconnectingTitle = "Reconnecting";
 
 export const retryLabel = "Retry now";
-
-export const staleOpacity = 0.75;
-
-export const kindOrder: readonly string[] = ["Node", "Deployment", "ReplicaSet", "Pod", "Service"];
-
-export const healthStatuses: Record<Health, HealthStatus> = {
-  [Health.UNSPECIFIED]: { shape: "ring", color: "text.secondary" },
-  [Health.OK]: { shape: "dot", color: "success.main" },
-  [Health.PROGRESSING]: { shape: "half", color: "warning.main" },
-  [Health.WARNING]: { shape: "triangle", color: "warning.main" },
-  [Health.ERROR]: { shape: "cross", color: "error.main" },
-  [Health.UNKNOWN]: { shape: "ring", color: "text.secondary" },
-  [Health.TERMINATING]: { shape: "minus", color: "text.hint" },
-};
 
 export const clockFormat: Intl.DateTimeFormatOptions = {
   hour: "2-digit",

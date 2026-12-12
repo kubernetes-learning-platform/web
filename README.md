@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the lab page follows a session over the socket; the canvas, terminal and panels are still to come, and there are no tests yet.
+**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the lab page follows a session over the socket and draws its cluster on the topology canvas; the terminal and panels are still to come, and there are no tests yet.
 
 ---
 
@@ -77,7 +77,7 @@ Replay runs the exact same reducers. It's just a different message source.
 | `lib/socket/` | WebSocket client: protobuf-es encode/decode, reconnect with backoff, `reopen` for a fresh snapshot |
 | `lib/api/` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error` |
 | `state/` | Zustand stores: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`), `viewReducer` (intents → camera), scenario, chat, helper state |
-| `components/` | `TopologyCanvas` (React Flow + elkjs), `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
+| `components/` | `TopologyCanvas` (React Flow + elkjs: node lanes, pod and resource cards, edges), `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
 
 ### REST client
 
@@ -114,10 +114,23 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 
 - **After a reconnect** the new socket replays the latest snapshot and everything after it, and the page skips what it already has by `seq`. When the topology reducer finds a gap, the page forgets its last `seq` and reopens the socket, so the next snapshot replaces the graph; until then the canvas keeps its last state.
 - **The toolbar** has the way back, the session's name, its status and, while it's live, the running time. Queued shows the place in line, and reconnecting shows the attempt.
-- **The middle** shows one message per state: queued, starting, ended, failed, or a session that didn't open. While the session is live it lists the cluster's resources by kind (nodes, deployments, replica sets, pods, services), each with a status shape, its name, its phase and how many are ready. The canvas replaces this list (web#9).
+- **The middle** shows one message per state: queued, starting, ended, failed, or a session that didn't open. While the session is live it shows the [topology canvas](#topology-canvas).
 - **Reconnecting**, whether the page's own socket dropped or api reports `SessionStatus{reconnecting}`, keeps the last state, dimmed, with a notice over it: *Reconnecting. Showing the last state received at 14:02:11*. When the page's own socket dropped, the notice has **Retry now**.
 - **If the socket stops for good** while the session is still active, such as when api refuses a frame, the page says it lost its connection and asks you to reload. 1008 means the sign-in expired, so the page goes to `/login`.
 - **Leaving the page** closes the socket with 1000 and empties both stores.
+
+### Topology canvas
+
+`components/topology/TopologyCanvas.tsx` draws the topology store with React Flow, and elkjs lays it out. It follows the cluster live: every diff shows up as it arrives, and a second tab on the same session draws the same picture.
+
+- **Nodes are lanes.** Each node is a lane with its name, role and status at the top, its internal IP and pod count at the bottom, and a card for each pod running on it. A node that's down gets a red border and a red tint.
+- **Everything else is a card** with its kind and a detail above the name: *Deployment · 2 of 3 ready*, *ReplicaSet · 3 desired*, *Service · 2 endpoints*, *Ingress · path /*. An edge to something that doesn't exist ends at a dashed card with the missing name.
+- **Status.** Every lane and card has a status shape and words from its health: a dot when it's fine, a half circle while it's progressing, a triangle for a warning, a cross for an error, a ring when it's unknown, and a minus while it's terminating. A pod that can't pull its image gets the pull shape. Pending pods have a dashed outline, failing ones a red outline and red status words, and terminating ones a dotted outline with their name struck through.
+- **Edges.** Traffic (`ROUTES_TO`, `SELECTS`) is a solid line and ownership (`OWNS`) a dashed one, both with arrowheads. `RUNS_ON` isn't a line: the pod sits in its node's lane. Lines into a pod on a node run down the lane's left side for traffic and its right side for ownership, so they never cross another lane. Each `SELECTS` line has a mark just above the lane: a dot when the endpoint is ready, a cross when it isn't. An edge to a missing target has a cross and no arrowhead.
+- **Layout.** elkjs stacks the graph in rows from the top: ingresses and routes, Services, nodes, ReplicaSets and other controllers, then Deployments and CronJobs. It runs again only when the graph's shape changes, so a diff that only changes a status, a phase or a count redraws the cards in place. A pod that has no node yet waits in a row above the lanes on the right, outside the layout, so pods coming and going don't move the lanes. Everything is sorted by name first, so the same graph always gets the same layout.
+- **Reconnecting** dims the diagram under the notice until the socket is back.
+- **Moving around.** The diagram fits the window with a 32 px margin, at most at 100%. It fits again when the window changes size, and when the cluster grows past the edges, until you pan or zoom yourself; from then on it stays where you put it. You can zoom from 25% to 150%. Nothing on it can be dragged or selected yet.
+- **If elkjs fails**, the canvas says so instead of loading forever: *The diagram couldn't be drawn* when there's nothing to show yet, or, over the last diagram, *The diagram couldn't be updated, so it may be out of date*. Both ask you to reload, and the error goes to the console.
 
 ## Design
 
@@ -141,7 +154,7 @@ web/
 │   │   ├── notice/          # messages, with a status shape
 │   │   ├── page/            # CenteredPage, WidePage, Loading
 │   │   ├── status/          # status shapes, session status, running time
-│   │   ├── topology/        # canvas, node cards, pod chips, edges, elkjs layout
+│   │   ├── topology/        # the canvas: node lanes, pod and resource cards, edges, elkjs layout
 │   │   ├── chat/            # chat panel, question card
 │   │   ├── terminal/        # xterm.js
 │   │   ├── inspector/       # Monaco

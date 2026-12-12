@@ -5,10 +5,10 @@ import Stack from "@mui/material/Stack";
 import { useParams } from "next/navigation";
 import { useShallow } from "zustand/react/shallow";
 import { Loading } from "@/components/page/Loading";
+import { TopologyCanvas } from "@/components/topology/TopologyCanvas";
 import { isActive } from "@/lib/session/utils";
 import { useSessionStore } from "@/state/session/sessionStore";
 import { useTopologyStore } from "@/state/topology/topologyStore";
-import { ClusterList } from "./ClusterList";
 import { ReconnectNotice } from "./ReconnectNotice";
 import { SessionStage } from "./SessionStage";
 import { SessionToolbar } from "./SessionToolbar";
@@ -43,11 +43,11 @@ export function SessionScreen() {
           sx={{
             position: "relative",
             display: "flex",
-            alignItems: content.kind === "cluster" ? "flex-start" : "center",
+            alignItems: "center",
             justifyContent: "center",
             flex: "1 1 0",
             minHeight: 0,
-            overflow: "auto",
+            overflow: content.kind === "cluster" ? "hidden" : "auto",
             p: content.kind === "cluster" ? 0 : 4,
           }}
         >
@@ -56,7 +56,7 @@ export function SessionScreen() {
           {content.kind === "cluster" && (
             <>
               {content.reconnect && <ReconnectNotice {...content.reconnect} onRetry={retryNow} />}
-              <ClusterList stale={content.reconnect !== null} />
+              <TopologyCanvas stale={content.reconnect !== null} />
             </>
           )}
         </Paper>

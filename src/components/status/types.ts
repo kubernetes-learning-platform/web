@@ -10,6 +10,11 @@ export type PhaseStatus = {
   color: string;
 };
 
+export type HealthStatus = {
+  shape: GlyphShape;
+  color: string;
+};
+
 export type StatusGlyphProps = {
   shape: GlyphShape;
 };

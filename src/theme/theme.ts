@@ -48,6 +48,7 @@ export const theme = createTheme({
     },
     surface: { raised: colors.raised, hover: colors.hover, well: colors.well },
     line: { strong: colors.lineStrong, edge: colors.edge },
+    canvas: { dot: colors.canvasDot, lane: colors.lane, laneDown: colors.laneDown },
   },
   typography: {
     fontFamily: fonts.sans,

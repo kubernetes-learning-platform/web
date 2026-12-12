@@ -8,7 +8,7 @@ import { lastStateText } from "./utils";
 export function ReconnectNotice({ since, canRetry, onRetry }: ReconnectNoticeProps) {
   return (
     <Box
-      sx={{ position: "absolute", top: 12, left: "50%", transform: "translateX(-50%)", zIndex: 1 }}
+      sx={{ position: "absolute", top: 12, left: "50%", transform: "translateX(-50%)", zIndex: 10 }}
     >
       <Notice
         severity="warning"
