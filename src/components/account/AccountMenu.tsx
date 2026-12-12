@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAccountStore } from "@/state/account/accountStore";
 import { snackbarDurationMs } from "./constants";
-import { useAccount } from "./useAccount";
+import { useAccount } from "./hooks/useAccount";
 
 export function AccountMenu() {
   const account = useAccount();

@@ -5,9 +5,9 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { Notice } from "@/components/notice/Notice";
 import { Loading } from "@/components/page/Loading";
+import { useActiveSession } from "./hooks/useActiveSession";
 import { RunningSession } from "./RunningSession";
 import { StartCluster } from "./StartCluster";
-import { useActiveSession } from "./useActiveSession";
 
 export function HomeScreen() {
   const { state, pending, notice, dismissNotice, reload, start, end } = useActiveSession();

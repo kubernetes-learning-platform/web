@@ -72,9 +72,9 @@ Every screen follows the Kubernetes lab interface design. [DESIGN.md](https://gi
 
 | Folder | What goes there | May import |
 |---|---|---|
-| `app/<page>/` | `page.tsx` and everything only that page uses: its components, hooks, `types.ts`, `constants.ts` and `utils.ts` | its own folder, `components/`, `state/`, `lib/`, `theme/` |
-| `components/<name>/` | Components that more than one page uses | `components/`, `state/`, `lib/`, `theme/` |
-| `state/<name>/` | Stores and reducers | `state/`, `lib/` |
+| `app/<page>/` | `page.tsx` and everything only that page uses: its components, `types.ts`, `constants.ts` and `utils.ts`, and its hooks in `hooks/` | its own folder, `components/`, `state/`, `lib/`, `theme/` |
+| `components/<name>/` | Components that more than one page uses, and their hooks in `hooks/` | `components/`, `state/`, `lib/`, `theme/` |
+| `state/<name>/` | Stores, reducers and selectors, and hooks over them in `hooks/` | `state/`, `lib/` |
 | `lib/<name>/` | Code with no UI and no state, such as the REST client | `lib/` |
 | `theme/` | Design tokens and the MUI theme | `theme/` |
 
@@ -82,11 +82,13 @@ Every screen follows the Kubernetes lab interface design. [DESIGN.md](https://gi
 - **One component per `.tsx` file,** named like the component, with nothing else at module level. `page.tsx` and `layout.tsx` may also export `metadata`.
 - **`types.ts`** holds every type in a folder, props included.
 - **`constants.ts`** holds fixed values: limits, labels, lookup tables, initial state.
-- **`utils.ts`** holds pure functions, with no React in them. A hook gets its own `use<Name>.ts`.
+- **`utils.ts`** holds pure functions, with no React in them.
+- **Hooks live in `hooks/`.** Each hook gets its own `use<Name>.ts` in the `hooks/` folder of the folder that uses it, such as `components/topology/hooks/useTopologyLayout.ts`. A folder's root holds only its components (or its store, reducer and selectors), plus `types.ts`, `constants.ts` and `utils.ts`, and a `hooks/` folder holds only hooks: its files export only named `use<Name>` functions. A hook's types, constants and helpers stay in the parent folder's `types.ts`, `constants.ts` and `utils.ts`. A Zustand store such as `useAccountStore` isn't a hook file; it stays in its store file.
 - **Create these files when a folder needs them,** not empty.
-- **Imports:** `./` for the same folder, `@/` for everything else, never `../`. No index files that re-export.
+- **Imports:** `./` for the same folder, `@/` for everything else, never `../`. No index files that re-export. So a component imports its hook with `./hooks/useName`, and a hook imports its parent folder with `@/`, such as `@/components/topology/utils`, and other hooks in its folder with `./`.
+- **A page's hooks** import their own page through `@/app/<page>/`, such as `@/app/(home)/types`. Biome can't tell which page a file belongs to, so `src/biome.json` has one override per page with a `hooks/` folder, now `(home)` and `session/[id]`, that allows only that page's files. When another page gets a `hooks/` folder, add its override next to them; until then its hooks fail lint with a message that says so.
 
-Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the plugins in `lint/`. Don't silence a rule with `biome-ignore`; move the code.
+Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the plugins in `lint/`. For hooks, `hooks-in-hooks-folders.grit` fails a `use<Name>` function in a `.ts` file outside `hooks/`, and `hooks-only.grit` fails anything else exported from a `hooks/` folder. Don't silence a rule with `biome-ignore`; move the code.
 
 ## Code rules
 

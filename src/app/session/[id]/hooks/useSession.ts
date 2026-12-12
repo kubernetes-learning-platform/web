@@ -1,8 +1,8 @@
 import { SessionSchema } from "@kubernetes-learning-platform/contracts";
 import { useEffect, useState } from "react";
+import type { SessionState } from "@/app/session/[id]/types";
 import { callApi } from "@/lib/api/callApi";
 import { useAccountStore } from "@/state/account/accountStore";
-import type { SessionState } from "./types";
 
 export function useSession(id: string): SessionState {
   const signedOut = useAccountStore((store) => store.signedOut);

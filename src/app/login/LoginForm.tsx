@@ -8,7 +8,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
-import { useAccount } from "@/components/account/useAccount";
+import { useAccount } from "@/components/account/hooks/useAccount";
 import { useAccountStore } from "@/state/account/accountStore";
 import { maxNameLength, nameHint, nameHintId, nameInputId } from "./constants";
 import { safeNext } from "./utils";

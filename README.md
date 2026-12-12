@@ -100,7 +100,7 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 - Any other diff, or a diff before the first snapshot, is a gap. `needsResync` turns on, the graph stays as it was, and diffs are ignored until the next snapshot. The lab page then opens a new socket, which starts with one.
 - It never changes the state it's given, and keeps the parts a message didn't touch.
 
-`state/topology/topologyStore.ts` holds the result in Zustand, with `apply(message)` and `reset()`. `selectors.ts` next to it has two selectors, `entitiesOfKind(topology, kind)` and `edgesOfEntity(topology, id)`, also as the hooks `useEntitiesOfKind` and `useEdgesOfEntity`. An entity's edges are the ones from it and to it; an edge to a missing target is listed only under its source. A selector returns the same array until that kind's or that entity's items change, so a component re-renders only when its part of the graph does.
+`state/topology/topologyStore.ts` holds the result in Zustand, with `apply(message)` and `reset()`. `selectors.ts` next to it has two selectors, `entitiesOfKind(topology, kind)` and `edgesOfEntity(topology, id)`, also as the hooks `useEntitiesOfKind` and `useEdgesOfEntity` in `hooks/`. An entity's edges are the ones from it and to it; an edge to a missing target is listed only under its source. A selector returns the same array until that kind's or that entity's items change, so a component re-renders only when its part of the graph does.
 
 ### Session socket
 
@@ -174,7 +174,7 @@ web/
 
 ### Where code goes
 
-Each page has its own folder in `app/`, and pages never import each other. Code that a second page needs moves to `components/`, `state/` or `lib/`. In every folder, types go in `types.ts`, fixed values in `constants.ts`, pure functions in `utils.ts`, and each component and hook in a file of its own. Biome checks this, so `npm run lint` and CI fail when a file breaks it. [AGENTS.md](AGENTS.md#structure) has the details.
+Each page has its own folder in `app/`, and pages never import each other. Code that a second page needs moves to `components/`, `state/` or `lib/`. In every folder, types go in `types.ts`, fixed values in `constants.ts`, pure functions in `utils.ts`, and each component in a file of its own. Each hook gets a `use<Name>.ts` file in a `hooks/` folder next to the code that uses it, and a `hooks/` folder holds nothing else. Biome checks this, so `npm run lint` and CI fail when a file breaks it. [AGENTS.md](AGENTS.md#structure) has the details.
 
 ## Packages
 

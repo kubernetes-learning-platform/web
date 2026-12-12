@@ -9,11 +9,11 @@ import { TopologyCanvas } from "@/components/topology/TopologyCanvas";
 import { isActive } from "@/lib/session/utils";
 import { useSessionStore } from "@/state/session/sessionStore";
 import { useTopologyStore } from "@/state/topology/topologyStore";
+import { useLabSocket } from "./hooks/useLabSocket";
+import { useSession } from "./hooks/useSession";
 import { ReconnectNotice } from "./ReconnectNotice";
 import { SessionStage } from "./SessionStage";
 import { SessionToolbar } from "./SessionToolbar";
-import { useLabSocket } from "./useLabSocket";
-import { useSession } from "./useSession";
 import { labView, panelContent } from "./utils";
 
 export function SessionScreen() {

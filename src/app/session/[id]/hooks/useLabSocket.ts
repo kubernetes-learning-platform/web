@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
+import type { LabSocket } from "@/app/session/[id]/types";
 import { notAllowedClose } from "@/lib/socket/constants";
 import { openSessionSocket } from "@/lib/socket/sessionSocket";
 import type { SessionSocket } from "@/lib/socket/types";
 import { useAccountStore } from "@/state/account/accountStore";
 import { useSessionStore } from "@/state/session/sessionStore";
 import { useTopologyStore } from "@/state/topology/topologyStore";
-import type { LabSocket } from "./types";
 
 export function useLabSocket(sessionId: string, enabled: boolean): LabSocket {
   const signedOut = useAccountStore((store) => store.signedOut);
