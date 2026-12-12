@@ -4,10 +4,10 @@ import { TopBar } from "@/components/header/TopBar";
 import { Icon } from "@/components/icon/Icon";
 import { ElapsedTime } from "@/components/status/ElapsedTime";
 import { SessionStatus } from "@/components/status/SessionStatus";
-import { isActive, sessionTitle } from "@/lib/session/utils";
+import { activePhases } from "@/lib/session/constants";
 import type { SessionToolbarProps } from "./types";
 
-export function SessionToolbar({ session }: SessionToolbarProps) {
+export function SessionToolbar({ view }: SessionToolbarProps) {
   return (
     <TopBar
       start={
@@ -16,16 +16,23 @@ export function SessionToolbar({ session }: SessionToolbarProps) {
             <Icon name="chevronLeft" />
             Home
           </Button>
-          {session && (
+          {view && (
             <>
               <Typography component="h1" noWrap sx={{ fontWeight: 600 }}>
-                {sessionTitle(session)}
+                {view.title}
               </Typography>
-              <SessionStatus phase={session.phase} />
-              {session.startedAt && isActive(session) && (
+              <SessionStatus phase={view.phase} />
+              {view.detail ? (
                 <Typography component="span" variant="body2" sx={{ color: "text.hint" }}>
-                  <ElapsedTime since={session.startedAt} />
+                  {view.detail}
                 </Typography>
+              ) : (
+                view.startedAt &&
+                activePhases.has(view.phase) && (
+                  <Typography component="span" variant="body2" sx={{ color: "text.hint" }}>
+                    <ElapsedTime since={view.startedAt} />
+                  </Typography>
+                )
               )}
             </>
           )}

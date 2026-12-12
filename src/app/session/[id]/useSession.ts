@@ -1,9 +1,7 @@
 import { SessionSchema } from "@kubernetes-learning-platform/contracts";
 import { useEffect, useState } from "react";
 import { callApi } from "@/lib/api/callApi";
-import { isWaiting } from "@/lib/session/utils";
 import { useAccountStore } from "@/state/account/accountStore";
-import { refreshMs } from "./constants";
 import type { SessionState } from "./types";
 
 export function useSession(id: string): SessionState {
@@ -12,33 +10,21 @@ export function useSession(id: string): SessionState {
 
   useEffect(() => {
     const controller = new AbortController();
-    const { signal } = controller;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const path = `/sessions/${encodeURIComponent(id)}`;
 
-    async function load() {
-      const path = `/sessions/${encodeURIComponent(id)}`;
-      const result = await callApi("GET", path, SessionSchema, { signal });
-      if (result.ok) {
-        setState({ status: "ready", session: result.value });
-        if (isWaiting(result.value)) {
-          timer = setTimeout(refresh, refreshMs);
+    callApi("GET", path, SessionSchema, { signal: controller.signal })
+      .then((result) => {
+        if (result.ok) {
+          setState({ status: "ready", session: result.value });
+        } else if (result.status === 401) {
+          signedOut();
+        } else {
+          setState({ status: "failed", error: result.error });
         }
-      } else if (result.status === 401) {
-        signedOut();
-      } else {
-        setState({ status: "failed", error: result.error });
-      }
-    }
+      })
+      .catch(() => {});
 
-    function refresh() {
-      load().catch(() => {});
-    }
-
-    refresh();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
+    return () => controller.abort();
   }, [id, signedOut]);
 
   return state;

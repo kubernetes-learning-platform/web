@@ -8,9 +8,3 @@ export const activePhases: ReadonlySet<SessionPhase> = new Set([
   SessionPhase.LIVE,
   SessionPhase.RECONNECTING,
 ]);
-
-export const waitingPhases: ReadonlySet<SessionPhase> = new Set([
-  SessionPhase.QUEUED,
-  SessionPhase.STARTING,
-  SessionPhase.RECONNECTING,
-]);
