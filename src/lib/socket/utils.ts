@@ -33,7 +33,3 @@ export function decode(data: unknown): ServerMessage | null {
     return null;
   }
 }
-
-export function resync(afterSeq: bigint): ClientMessageInit {
-  return { body: { case: "resync", value: { afterSeq } } };
-}

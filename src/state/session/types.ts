@@ -16,5 +16,6 @@ export type SessionStore = SessionState & {
   opened: () => void;
   retrying: (attempt: number) => void;
   stopped: (code: number) => void;
+  forgetSeq: () => void;
   reset: () => void;
 };

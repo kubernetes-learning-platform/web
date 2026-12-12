@@ -6,7 +6,6 @@ export function openSessionSocket(sessionId: string, events: SocketEvents): Sess
   let socket: WebSocket | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let attempt = 0;
-  let opened = false;
   let stopped = false;
 
   function connect() {
@@ -17,11 +16,13 @@ export function openSessionSocket(sessionId: string, events: SocketEvents): Sess
 
     current.onopen = () => {
       attempt = 0;
-      events.onOpen(opened);
-      opened = true;
+      events.onOpen();
     };
 
     current.onmessage = (event) => {
+      if (socket !== current) {
+        return;
+      }
       const message = decode(event.data);
       if (message) {
         events.onMessage(message);
@@ -60,6 +61,16 @@ export function openSessionSocket(sessionId: string, events: SocketEvents): Sess
         clearTimeout(timer);
         connect();
       }
+    },
+
+    reopen: () => {
+      if (stopped) {
+        return;
+      }
+      const previous = socket;
+      clearTimeout(timer);
+      connect();
+      previous?.close(normalClose);
     },
 
     close: () => {

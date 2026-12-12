@@ -74,7 +74,7 @@ Replay runs the exact same reducers. It's just a different message source.
 
 | Module | Role |
 |---|---|
-| `lib/socket/` | WebSocket client: protobuf-es encode/decode, reconnect + `Resync{afterSeq}` |
+| `lib/socket/` | WebSocket client: protobuf-es encode/decode, reconnect with backoff, `reopen` for a fresh snapshot |
 | `lib/api/` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error` |
 | `state/` | Zustand stores: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`), `viewReducer` (intents → camera), scenario, chat, helper state |
 | `components/` | `TopologyCanvas` (React Flow + elkjs), `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
@@ -97,14 +97,14 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 
 - A snapshot replaces the whole graph and clears `needsResync`, even at an older revision, as after a sandbox restart.
 - A diff applies when its `fromRevision` is the current revision. One whose `toRevision` isn't newer is stale and changes nothing.
-- Any other diff, or a diff before the first snapshot, is a gap. `needsResync` turns on, the graph stays as it was, and diffs are ignored until the next snapshot. The lab page then sends `Resync{afterSeq}`.
+- Any other diff, or a diff before the first snapshot, is a gap. `needsResync` turns on, the graph stays as it was, and diffs are ignored until the next snapshot. The lab page then opens a new socket, which starts with one.
 - It never changes the state it's given, and keeps the parts a message didn't touch.
 
 `state/topology/topologyStore.ts` holds the result in Zustand, with `apply(message)` and `reset()`. `selectors.ts` next to it has two selectors, `entitiesOfKind(topology, kind)` and `edgesOfEntity(topology, id)`, also as the hooks `useEntitiesOfKind` and `useEdgesOfEntity`. An entity's edges are the ones from it and to it; an edge to a missing target is listed only under its source. A selector returns the same array until that kind's or that entity's items change, so a component re-renders only when its part of the graph does.
 
 ### Session socket
 
-`lib/socket/sessionSocket.ts` opens `/ws/sessions/{id}` on the page's own origin: `openSessionSocket(id, events)` returns `send`, `retryNow` and `close`. Frames are binary: it decodes each one as a `ServerMessage` with protobuf-es and skips one it can't read, and `send` encodes a `ClientMessage`. When the socket closes with any other code than 1000 (ended), 1003, 1008 (not signed in, or not yours) or 1009, it opens a new one after a wait that starts at about half a second and doubles up to 15 seconds, with jitter, so a restarted api doesn't get every browser back at once. `retryNow` skips the wait, and `close` stops for good.
+`lib/socket/sessionSocket.ts` opens `/ws/sessions/{id}` on the page's own origin: `openSessionSocket(id, events)` returns `send`, `retryNow`, `reopen` and `close`. Frames are binary: it decodes each one as a `ServerMessage` with protobuf-es and skips one it can't read, and `send` encodes a `ClientMessage`. When the socket closes with any other code than 1000 (ended), 1003, 1008 (not signed in, or not yours) or 1009, it opens a new one after a wait that starts at about half a second and doubles up to 15 seconds, with jitter, so a restarted api doesn't get every browser back at once. `retryNow` skips the wait, `reopen` swaps the open socket for a new one at once, and `close` stops for good.
 
 `state/session/sessionStore.ts` keeps what the socket said: the session's `SessionStatus`, the last `seq` it applied, and the connection (`connecting`, `open`, `retrying` with its attempt and when the link was lost, or `stopped` with the close code). `receive(message)` ignores a message whose `seq` isn't above the last one, because a new socket replays the latest snapshot and everything after it, and passes `TopologySnapshot` and `TopologyDiff` to the topology store. Messages with `seq` 0 are for one socket only, such as the first status, and always apply.
 
@@ -112,7 +112,7 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 
 `/session/[id]` loads the session once with `GET /api/sessions/{id}`. If it's still active, `useLabSocket` opens the socket, and from then on everything comes from it; nothing polls.
 
-- **After a reconnect** the page sends `Resync{afterSeq}` with the last `seq` it applied, and again whenever the topology reducer finds a gap.
+- **After a reconnect** the new socket replays the latest snapshot and everything after it, and the page skips what it already has by `seq`. When the topology reducer finds a gap, the page forgets its last `seq` and reopens the socket, so the next snapshot replaces the graph; until then the canvas keeps its last state.
 - **The toolbar** has the way back, the session's name, its status and, while it's live, the running time. Queued shows the place in line, and reconnecting shows the attempt.
 - **The middle** shows one message per state: queued, starting, ended, failed, or a session that didn't open. While the session is live it lists the cluster's resources by kind (nodes, deployments, replica sets, pods, services), each with a status shape, its name, its phase and how many are ready. The canvas replaces this list (web#9).
 - **Reconnecting**, whether the page's own socket dropped or api reports `SessionStatus{reconnecting}`, keeps the last state, dimmed, with a notice over it: *Reconnecting. Showing the last state received at 14:02:11*. When the page's own socket dropped, the notice has **Retry now**.

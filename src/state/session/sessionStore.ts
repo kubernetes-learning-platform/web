@@ -34,6 +34,8 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
 
   stopped: (code) => set({ connection: "stopped", closeCode: code }),
 
+  forgetSeq: () => set({ lastSeq: noSeq }),
+
   reset: () => {
     set(initialSession);
     useTopologyStore.getState().reset();

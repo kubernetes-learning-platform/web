@@ -4,7 +4,7 @@ import type { ClientMessageSchema, ServerMessage } from "@kubernetes-learning-pl
 export type ClientMessageInit = MessageInitShape<typeof ClientMessageSchema>;
 
 export type SocketEvents = {
-  onOpen: (reopened: boolean) => void;
+  onOpen: () => void;
   onMessage: (message: ServerMessage) => void;
   onRetry: (attempt: number) => void;
   onStop: (code: number) => void;
@@ -13,5 +13,6 @@ export type SocketEvents = {
 export type SessionSocket = {
   send: (message: ClientMessageInit) => void;
   retryNow: () => void;
+  reopen: () => void;
   close: () => void;
 };

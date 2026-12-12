@@ -2,9 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { notAllowedClose } from "@/lib/socket/constants";
 import { openSessionSocket } from "@/lib/socket/sessionSocket";
 import type { SessionSocket } from "@/lib/socket/types";
-import { resync } from "@/lib/socket/utils";
 import { useAccountStore } from "@/state/account/accountStore";
-import { noSeq } from "@/state/session/constants";
 import { useSessionStore } from "@/state/session/sessionStore";
 import { useTopologyStore } from "@/state/topology/topologyStore";
 import type { LabSocket } from "./types";
@@ -20,13 +18,7 @@ export function useLabSocket(sessionId: string, enabled: boolean): LabSocket {
     }
 
     const socket = openSessionSocket(sessionId, {
-      onOpen: (reopened) => {
-        const store = useSessionStore.getState();
-        store.opened();
-        if (reopened && store.lastSeq > noSeq) {
-          socket.send(resync(store.lastSeq));
-        }
-      },
+      onOpen: () => useSessionStore.getState().opened(),
       onMessage: (message) => useSessionStore.getState().receive(message),
       onRetry: (attempt) => useSessionStore.getState().retrying(attempt),
       onStop: (code) => {
@@ -40,7 +32,8 @@ export function useLabSocket(sessionId: string, enabled: boolean): LabSocket {
 
     const unsubscribe = useTopologyStore.subscribe((store, previous) => {
       if (store.topology.needsResync && !previous.topology.needsResync) {
-        socket.send(resync(useSessionStore.getState().lastSeq));
+        useSessionStore.getState().forgetSeq();
+        socket.reopen();
       }
     });
 
