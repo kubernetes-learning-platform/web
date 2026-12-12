@@ -10,6 +10,7 @@ export const glyphStyles = {
     background: "linear-gradient(90deg, currentColor 50%, transparent 50%)",
   },
   square: { borderRadius: "2px", bgcolor: "currentColor" },
+  minus: { height: 2, borderRadius: "1px", bgcolor: "currentColor" },
   triangle: { bgcolor: "currentColor", clipPath: "polygon(50% 4%, 100% 96%, 0 96%)" },
   cross: {
     bgcolor: "currentColor",

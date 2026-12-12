@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the topology reducer follows the fake sandbox's stream; the lab page and the canvas are still to come, and there are no tests yet.
+**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the lab page follows a session over the socket; the canvas, terminal and panels are still to come, and there are no tests yet.
 
 ---
 
@@ -52,7 +52,7 @@ As a result, elements on the canvas originate only from actual cluster state, an
 - **Signing in.** `/login` takes a name, which is the account, so the same name signs back into the same sessions. api trims it and refuses an empty one or one over 40 characters, and the form shows api's message. A page that needs an account wraps its content in `RequireSignIn`. When `GET /api/auth/me` says 401, it sends you to `/login?next=<path>`, and signing in brings you back there. `next` must be a path on this site.
 - **Header.** On sign-in and home: the app's name, which links home, and, once signed in, your name and **Sign out**. The lab has a toolbar of its own.
 - **Home** (`/`). With no active session, it offers **Start a blank cluster**, which opens `/session/[id]`. With an active session (queued, starting, live or reconnecting), it shows its status and how long it has run, with **Resume** and **End session**, which asks first. If another tab started a session in the meantime, starting gets 409 from `api`, and home shows that session with Resume instead. The scenario list comes with the scenarios.
-- **`/session/[id]`** has the lab's toolbar, with the way back, the session's name, its status and its running time. Below it, the session's state from `GET /api/sessions/{id}`, asked again every two seconds while the session is queued, starting or reconnecting. The socket and the lab replace that part (web#8).
+- **The lab** (`/session/[id]`). See [Lab page](#lab-page).
 
 The signed-in account lives in `state/account/accountStore.ts` (Zustand), filled only in the browser. A call that gets 401 marks the account signed out, which sends the page to `/login`.
 
@@ -74,9 +74,9 @@ Replay runs the exact same reducers. It's just a different message source.
 
 | Module | Role |
 |---|---|
-| `lib/socket/` | WebSocket client: protobuf-es encode/decode, reconnect + `Resync{afterSeq}` |
+| `lib/socket/` | WebSocket client: protobuf-es encode/decode, reconnect with backoff, `reopen` for a fresh snapshot |
 | `lib/api/` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error` |
-| `state/` | Zustand stores: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `viewReducer` (intents → camera), scenario, chat, helper state |
+| `state/` | Zustand stores: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`), `viewReducer` (intents → camera), scenario, chat, helper state |
 | `components/` | `TopologyCanvas` (React Flow + elkjs), `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
 
 ### REST client
@@ -97,10 +97,28 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 
 - A snapshot replaces the whole graph and clears `needsResync`, even at an older revision, as after a sandbox restart.
 - A diff applies when its `fromRevision` is the current revision. One whose `toRevision` isn't newer is stale and changes nothing.
-- Any other diff, or a diff before the first snapshot, is a gap. `needsResync` turns on, the graph stays as it was, and diffs are ignored until the next snapshot. The socket client (web#8) then sends `Resync{afterSeq}`.
+- Any other diff, or a diff before the first snapshot, is a gap. `needsResync` turns on, the graph stays as it was, and diffs are ignored until the next snapshot. The lab page then opens a new socket, which starts with one.
 - It never changes the state it's given, and keeps the parts a message didn't touch.
 
 `state/topology/topologyStore.ts` holds the result in Zustand, with `apply(message)` and `reset()`. `selectors.ts` next to it has two selectors, `entitiesOfKind(topology, kind)` and `edgesOfEntity(topology, id)`, also as the hooks `useEntitiesOfKind` and `useEdgesOfEntity`. An entity's edges are the ones from it and to it; an edge to a missing target is listed only under its source. A selector returns the same array until that kind's or that entity's items change, so a component re-renders only when its part of the graph does.
+
+### Session socket
+
+`lib/socket/sessionSocket.ts` opens `/ws/sessions/{id}` on the page's own origin: `openSessionSocket(id, events)` returns `send`, `retryNow`, `reopen` and `close`. Frames are binary: it decodes each one as a `ServerMessage` with protobuf-es and skips one it can't read, and `send` encodes a `ClientMessage`. When the socket closes with any other code than 1000 (ended), 1003, 1008 (not signed in, or not yours) or 1009, it opens a new one after a wait that starts at about half a second and doubles up to 15 seconds, with jitter, so a restarted api doesn't get every browser back at once. `retryNow` skips the wait, `reopen` swaps the open socket for a new one at once, and `close` stops for good.
+
+`state/session/sessionStore.ts` keeps what the socket said: the session's `SessionStatus`, the last `seq` it applied, and the connection (`connecting`, `open`, `retrying` with its attempt and when the link was lost, or `stopped` with the close code). `receive(message)` ignores a message whose `seq` isn't above the last one, because a new socket replays the latest snapshot and everything after it, and passes `TopologySnapshot` and `TopologyDiff` to the topology store. Messages with `seq` 0 are for one socket only, such as the first status, and always apply.
+
+### Lab page
+
+`/session/[id]` loads the session once with `GET /api/sessions/{id}`. If it's still active, `useLabSocket` opens the socket, and from then on everything comes from it; nothing polls.
+
+- **After a reconnect** the new socket replays the latest snapshot and everything after it, and the page skips what it already has by `seq`. When the topology reducer finds a gap, the page forgets its last `seq` and reopens the socket, so the next snapshot replaces the graph; until then the canvas keeps its last state.
+- **The toolbar** has the way back, the session's name, its status and, while it's live, the running time. Queued shows the place in line, and reconnecting shows the attempt.
+- **The middle** shows one message per state: queued, starting, ended, failed, or a session that didn't open. While the session is live it lists the cluster's resources by kind (nodes, deployments, replica sets, pods, services), each with a status shape, its name, its phase and how many are ready. The canvas replaces this list (web#9).
+- **Reconnecting**, whether the page's own socket dropped or api reports `SessionStatus{reconnecting}`, keeps the last state, dimmed, with a notice over it: *Reconnecting. Showing the last state received at 14:02:11*. When the page's own socket dropped, the notice has **Retry now**.
+- **If the socket stops for good** while the session is still active, such as when api refuses a frame, the page says it lost its connection and asks you to reload. 1008 means the sign-in expired, so the page goes to `/login`.
+- **Leaving the page** closes the socket with 1000 and empties both stores.
+
 ## Design
 
 Every screen follows the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the docs repo describes it: the colors, type, spacing, status shapes and wording, and what each screen shows. `src/theme/constants.ts` has the same values in code, and `src/theme/theme.ts` turns them into the MUI theme, so components use the theme and never a color of their own.
@@ -130,7 +148,7 @@ web/
 │   │   ├── timeline/
 │   │   └── scenario/        # scenario panel
 │   ├── lib/                 # api/ (REST client), session/ (phases), socket/, constants.ts
-│   ├── state/               # account/, topology/; later session and scenario stores, view reducer
+│   ├── state/               # account/, session/, topology/; later the scenario store, view reducer
 │   ├── theme/               # design tokens (constants.ts) and the MUI theme
 │   └── biome.json           # this repo's own lint rules
 ├── lint/                    # Biome plugins for those rules
