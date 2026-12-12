@@ -160,7 +160,16 @@ export const staleOpacity = 0.75;
 
 export const zoom = { min: 0.25, max: 1.5 } as const;
 
-export const fitPadding = 0.12;
+export const fitPadding = 32;
+
+export const fitOptions = { padding: fitPadding, maxZoom: 1 } as const;
+
+export const refitDuration = 300;
+
+export const layoutFailedText = "The diagram couldn't be drawn. Reload the page to try again.";
+
+export const layoutStaleText =
+  "The diagram couldn't be updated, so it may be out of date. Reload the page to try again.";
 
 export const handleSides: readonly HandleSide[] = ["top", "bottom", "left", "right"];
 

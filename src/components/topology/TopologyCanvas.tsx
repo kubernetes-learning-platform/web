@@ -6,19 +6,21 @@ import { useMemo } from "react";
 import { Loading } from "@/components/page/Loading";
 import { useTopologyStore } from "@/state/topology/topologyStore";
 import { BoxNode } from "./BoxNode";
-import { fitPadding, staleOpacity, zoom } from "./constants";
+import { fitOptions, staleOpacity, zoom } from "./constants";
 import { LaneNode } from "./LaneNode";
+import { LayoutNotice } from "./LayoutNotice";
 import { MissingNode } from "./MissingNode";
 import { PodNode } from "./PodNode";
 import { TopologyEdge } from "./TopologyEdge";
 import type { TopologyCanvasProps } from "./types";
+import { useFollowGraph } from "./useFollowGraph";
 import { useTopologyLayout } from "./useTopologyLayout";
 import { flowGraph } from "./utils";
 
 export function TopologyCanvas({ stale }: TopologyCanvasProps) {
   const theme = useTheme();
   const topology = useTopologyStore((store) => store.topology);
-  const layout = useTopologyLayout(topology);
+  const { layout, failed } = useTopologyLayout(topology);
   const arrowColor = theme.palette.line.edge;
   const graph = useMemo(
     () => (layout ? flowGraph(topology, layout, arrowColor) : null),
@@ -29,13 +31,15 @@ export function TopologyCanvas({ stale }: TopologyCanvasProps) {
     [],
   );
   const edgeTypes = useMemo(() => ({ topology: TopologyEdge }), []);
+  const { boxRef, onInit, onMoveStart } = useFollowGraph(graph);
 
   if (!graph) {
-    return <Loading />;
+    return failed ? <LayoutNotice overDiagram={false} /> : <Loading />;
   }
 
   return (
     <Box
+      ref={boxRef}
       aria-label="Cluster diagram"
       aria-busy={stale}
       sx={{
@@ -59,7 +63,9 @@ export function TopologyCanvas({ stale }: TopologyCanvasProps) {
         minZoom={zoom.min}
         maxZoom={zoom.max}
         fitView
-        fitViewOptions={{ padding: fitPadding, maxZoom: 1 }}
+        fitViewOptions={fitOptions}
+        onInit={onInit}
+        onMoveStart={onMoveStart}
       >
         <Background
           variant={BackgroundVariant.Dots}
@@ -68,6 +74,7 @@ export function TopologyCanvas({ stale }: TopologyCanvasProps) {
           color={theme.palette.canvas.dot}
         />
       </ReactFlow>
+      {failed && <LayoutNotice overDiagram />}
     </Box>
   );
 }

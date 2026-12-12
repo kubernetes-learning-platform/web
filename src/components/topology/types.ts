@@ -1,5 +1,6 @@
 import type { EdgeState, EdgeType, Entity } from "@kubernetes-learning-platform/contracts";
-import type { Edge, Node, XYPosition } from "@xyflow/react";
+import type { Edge, Node, OnInit, OnMoveStart, XYPosition } from "@xyflow/react";
+import type { RefCallback } from "react";
 
 export type EntityData = {
   entity: Entity;
@@ -82,4 +83,19 @@ export type CardOutline = {
 
 export type TopologyCanvasProps = {
   stale: boolean;
+};
+
+export type TopologyLayout = {
+  layout: Layout | null;
+  failed: boolean;
+};
+
+export type FollowGraph = {
+  boxRef: RefCallback<HTMLDivElement>;
+  onInit: OnInit<TopologyFlowNode, TopologyFlowEdge>;
+  onMoveStart: OnMoveStart;
+};
+
+export type LayoutNoticeProps = {
+  overDiagram: boolean;
 };

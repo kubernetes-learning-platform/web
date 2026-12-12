@@ -129,7 +129,8 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 - **Edges.** Traffic (`ROUTES_TO`, `SELECTS`) is a solid line and ownership (`OWNS`) a dashed one, both with arrowheads. `RUNS_ON` isn't a line: the pod sits in its node's lane. Lines into a pod on a node run down the lane's left side for traffic and its right side for ownership, so they never cross another lane. Each `SELECTS` line has a mark just above the lane: a dot when the endpoint is ready, a cross when it isn't. An edge to a missing target has a cross and no arrowhead.
 - **Layout.** elkjs stacks the graph in rows from the top: ingresses and routes, Services, nodes, ReplicaSets and other controllers, then Deployments and CronJobs. It runs again only when the graph's shape changes, so a diff that only changes a status, a phase or a count redraws the cards in place. A pod that has no node yet waits in a row above the lanes on the right, outside the layout, so pods coming and going don't move the lanes. Everything is sorted by name first, so the same graph always gets the same layout.
 - **Reconnecting** dims the diagram under the notice until the socket is back.
-- **Moving around.** The diagram fits the window, and you can pan it and zoom from 25% to 150%. Nothing on it can be dragged or selected yet.
+- **Moving around.** The diagram fits the window with a 32 px margin, at most at 100%. It fits again when the window changes size, and when the cluster grows past the edges, until you pan or zoom yourself; from then on it stays where you put it. You can zoom from 25% to 150%. Nothing on it can be dragged or selected yet.
+- **If elkjs fails**, the canvas says so instead of loading forever: *The diagram couldn't be drawn* when there's nothing to show yet, or, over the last diagram, *The diagram couldn't be updated, so it may be out of date*. Both ask you to reload, and the error goes to the console.
 
 ## Design
 

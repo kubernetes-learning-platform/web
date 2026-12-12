@@ -5,7 +5,7 @@ import {
   type Entity,
   Health,
 } from "@kubernetes-learning-platform/contracts";
-import { MarkerType, type Position, type XYPosition } from "@xyflow/react";
+import { MarkerType, type Position, type Viewport, type XYPosition } from "@xyflow/react";
 import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api";
 import { healthStatuses, pullReasons, pullStatus } from "@/components/status/constants";
 import type { HealthStatus } from "@/components/status/types";
@@ -437,6 +437,36 @@ function laneRoute(other: Rect, pod: Rect, laneRect: Rect, traffic: boolean): Ro
     };
   }
   return null;
+}
+
+export function boundsOf(nodes: readonly TopologyFlowNode[]): Rect | null {
+  const outer = nodes.filter((node) => !node.parentId);
+  if (outer.length === 0) {
+    return null;
+  }
+  const left = Math.min(...outer.map((node) => node.position.x));
+  const top = Math.min(...outer.map((node) => node.position.y));
+  const right = Math.max(...outer.map((node) => node.position.x + (node.width ?? 0)));
+  const bottom = Math.max(...outer.map((node) => node.position.y + (node.height ?? 0)));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+export function visibleArea(viewport: Viewport, width: number, height: number): Rect {
+  return {
+    x: -viewport.x / viewport.zoom,
+    y: -viewport.y / viewport.zoom,
+    width: width / viewport.zoom,
+    height: height / viewport.zoom,
+  };
+}
+
+export function contains(outer: Rect, inner: Rect): boolean {
+  return (
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height
+  );
 }
 
 export function roundedPath(points: readonly XYPosition[], radius: number): string {
