@@ -1,7 +1,5 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import {
-  type Entity,
-  Health,
   type Session,
   SessionPhase,
   type SessionStatus,
@@ -9,16 +7,8 @@ import {
 import { activePhases } from "@/lib/session/constants";
 import { sessionTitle } from "@/lib/session/utils";
 import { notAllowedClose } from "@/lib/socket/constants";
-import {
-  clockFormat,
-  closedText,
-  clusterPhases,
-  healthStatuses,
-  kindOrder,
-  stageTexts,
-  unopenedTitle,
-} from "./constants";
-import type { HealthStatus, LabView, LiveSession, PanelContent, SessionState } from "./types";
+import { clockFormat, closedText, clusterPhases, stageTexts, unopenedTitle } from "./constants";
+import type { LabView, LiveSession, PanelContent, SessionState } from "./types";
 
 export function labView(session: Session, live: LiveSession): LabView {
   const { status } = live;
@@ -68,33 +58,6 @@ export function lastStateText(since: Date | null): string {
     : "Showing the last state received";
 }
 
-export function kindsIn(entities: ReadonlyMap<string, Entity>): string[] {
-  const kinds = new Set<string>();
-  for (const entity of entities.values()) {
-    kinds.add(entity.kind);
-  }
-  return [...kinds].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-}
-
-export function healthStatus(entity: Entity): HealthStatus {
-  return healthStatuses[entity.status?.health ?? Health.UNSPECIFIED];
-}
-
-export function entityText(entity: Entity): string {
-  const { status } = entity;
-  const parts: string[] = [];
-  if (status?.phase) {
-    parts.push(status.phase);
-  }
-  if (status?.reason) {
-    parts.push(status.reason);
-  }
-  if (status?.desired !== undefined) {
-    parts.push(`${status.ready ?? 0} of ${status.desired} ready`);
-  }
-  return parts.join(" · ");
-}
-
 function isLost(live: LiveSession): boolean {
   return (
     live.connection === "retrying" && live.status !== null && activePhases.has(live.status.phase)
@@ -125,9 +88,4 @@ function reconnectInfo(view: LabView, live: LiveSession) {
   }
   const lastStateAt = live.status?.lastStateAt;
   return { since: lastStateAt ? timestampDate(lastStateAt) : null, canRetry: false };
-}
-
-function rank(kind: string): number {
-  const index = kindOrder.indexOf(kind);
-  return index === -1 ? kindOrder.length : index;
 }

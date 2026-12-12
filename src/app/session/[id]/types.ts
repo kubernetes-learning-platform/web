@@ -1,6 +1,5 @@
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import type { Session, SessionPhase } from "@kubernetes-learning-platform/contracts";
-import type { GlyphShape } from "@/components/status/types";
 import type { ApiError } from "@/lib/api/types";
 import type { SessionState as LiveSessionState } from "@/state/session/types";
 
@@ -48,15 +47,6 @@ export type SessionStageProps = StageText & {
   over: boolean;
 };
 
-export type ClusterListProps = {
-  stale: boolean;
-};
-
 export type ReconnectNoticeProps = ReconnectInfo & {
   onRetry: () => void;
-};
-
-export type HealthStatus = {
-  shape: GlyphShape;
-  color: string;
 };

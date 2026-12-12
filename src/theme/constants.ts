@@ -22,6 +22,9 @@ export const colors = {
   warning: "#F5B83D",
   error: "#FF6B63",
   errorSoft: "rgba(255, 107, 99, 0.12)",
+  canvasDot: "rgba(255, 255, 255, 0.07)",
+  lane: "rgba(255, 255, 255, 0.025)",
+  laneDown: "rgba(255, 107, 99, 0.06)",
 } as const;
 
 export const radii = {
