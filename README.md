@@ -169,7 +169,7 @@ web/
 ├── .npmrc                   # the @kubernetes-learning-platform scope from GitHub Packages
 ├── compose.yaml             # local dev only: includes platform's dev Compose (Postgres, Caddy)
 ├── Dockerfile               # Next.js standalone server on node:24-alpine, port 3000
-└── .github/workflows/       # ci.yml, contracts-bump.yml, lint-sync.yml
+└── .github/workflows/       # ci.yml, images.yml, contracts-bump.yml, lint-sync.yml
 ```
 
 ### Where code goes
@@ -202,7 +202,7 @@ Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)). `npm ci`, then `n
 
 No real sandbox needed. Run api with the **fake sandbox**. It drives the socket with a scripted cluster, so the canvas, scenario panel, chat and terminal can be built before any real sandbox exists.
 
-**Ships:** the `web` container image (multi-arch) → GHCR. It runs in the stack on the course VM. A merge to `main` publishes an image tagged with the commit SHA, and a manual deploy picks which one runs. Use HTTPS-only browser APIs (clipboard, `crypto.randomUUID`) freely: the app is always served over HTTPS.
+**Ships:** the `web` container image (multi-arch) → GHCR. It runs in the stack on the course VM. Each merge to `main` publishes `ghcr.io/kubernetes-learning-platform/web:<commit SHA>` for linux/amd64 and linux/arm64 (`.github/workflows/images.yml`), never `latest`, and a manual deploy picks which one runs. The image is public (Filip, 2026-12-18), so a host pulls it without logging in. Use HTTPS-only browser APIs (clipboard, `crypto.randomUUID`) freely: the app is always served over HTTPS.
 
 ## Further reading
 
