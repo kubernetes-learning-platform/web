@@ -14,7 +14,7 @@
     "@emotion/cache": "11.14.0",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
-    "@kubernetes-learning-platform/contracts": "0.1.2",
+    "@kubernetes-learning-platform/contracts": "0.1.3",
     "@mui/material": "9.6.0",
     "@mui/material-nextjs": "9.6.0",
     "@xyflow/react": "13.1.0",
