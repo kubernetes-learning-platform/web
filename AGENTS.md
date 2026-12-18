@@ -38,7 +38,7 @@ web/
 ├── biome.json          # copy from platform/lint, like .editorconfig; .lint-sync records the commit
 ├── compose.yaml        # local dev only: includes platform's dev Compose (Postgres, Caddy)
 ├── Dockerfile          # Next.js standalone server on node:24-alpine, port 3000
-└── .github/workflows/  # ci.yml: platform's node-ci; contracts-bump.yml, lint-sync.yml: the update bot
+└── .github/workflows/  # ci.yml: platform's node-ci; images.yml: the image; contracts-bump.yml, lint-sync.yml: the update bot
 ```
 
 Scripts, when there are any, go in `scripts/`.
@@ -121,7 +121,7 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 
 ## Releases and dependencies
 
-- A merge to `main` publishes the `web` image to GHCR, tagged with the commit SHA. A manual deploy picks which one runs.
+- A merge to `main` publishes the `web` image to GHCR, tagged with the commit SHA: `.github/workflows/images.yml` calls `platform`'s `container-publish.yml`. The image is public, so nothing secret may end up in it; the package token reaches the build only as a build secret. A manual deploy picks which one runs.
 - New `contracts` versions arrive as bot commits, `build: bump contracts to X.Y.Z`, from `.github/workflows/contracts-bump.yml`, which calls `platform`'s update bot on `repository_dispatch`. The bot runs `platform`'s `node-ci` on the commit before it pushes to `main`. If that fails, it opens a PR here instead; fix the code in that PR.
 - New lint configs arrive the same way, as `chore: sync lint configs` from `.github/workflows/lint-sync.yml` after a change to `platform/lint/`. If the new rules break the build, the bot opens a PR instead; fix the code in that PR.
 - **Dependabot** (`.github/dependabot.yml`, platform#22) proposes third-party updates weekly, one grouped PR per ecosystem: GitHub Actions as `ci: bump …` and npm as `build: bump …`. It ignores `@kubernetes-learning-platform/*`, which the update bot handles, and `@biomejs/biome`, which stays pinned to the version in `platform`'s `biome.json`. It also skips new majors of `@types/node`, which stays on the Node version the image runs (24). It reads GitHub Packages through the same Manage Actions access grants as CI.
