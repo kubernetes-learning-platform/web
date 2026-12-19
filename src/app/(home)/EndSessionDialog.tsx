@@ -4,6 +4,7 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
+import { WaitingButton } from "@/components/button/WaitingButton";
 import type { EndSessionDialogProps } from "./types";
 
 export function EndSessionDialog({ open, ending, onCancel, onEnd }: EndSessionDialogProps) {
@@ -19,9 +20,9 @@ export function EndSessionDialog({ open, ending, onCancel, onEnd }: EndSessionDi
         <Button onClick={onCancel} disabled={ending}>
           Cancel
         </Button>
-        <Button color="error" loading={ending} onClick={onEnd}>
+        <WaitingButton color="error" waiting={ending} onClick={onEnd}>
           End session
-        </Button>
+        </WaitingButton>
       </DialogActions>
     </Dialog>
   );

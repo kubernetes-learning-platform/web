@@ -42,14 +42,14 @@ As a result, elements on the canvas originate only from actual cluster state, an
 
 | Route | Screen |
 |---|---|
-| `/login` | Sign in with a name; a sturdier mechanism can come later |
+| `/login` | Sign in with GitHub or Google, or with a name in local development |
 | `/` | Scenario list with your progress, blank cluster start, resume the active session |
 | `/session/[id]` | The lab: topology canvas, terminal, scenario panel, helper chat, config inspector |
 | `/session/[id]/replay` | The same lab, fed from the event log instead of the socket |
 
 ### Screens so far
 
-- **Signing in.** `/login` takes a name, which is the account, so the same name signs back into the same sessions. api trims it and refuses an empty one or one over 40 characters, and the form shows api's message. A page that needs an account wraps its content in `RequireSignIn`. When `GET /api/auth/me` says 401, it sends you to `/login?next=<path>`, and signing in brings you back there. `next` must be a path on this site.
+- **Signing in.** `/login` asks `GET /api/auth/methods` which ways this server offers. GitHub and Google are links to `/api/auth/login/<provider>?next=…`, which load in full, because api sends the browser on to the provider. api brings it back to `next`, or to `/login?error=not_allowed` or `?error=failed`, and the page says what happened above the buttons. In local development the page takes a name instead, which is the account, so the same name signs back into the same sessions; api trims it and refuses an empty one or one over 40 characters, and the form shows api's message. A page that needs an account wraps its content in `RequireSignIn`. When `GET /api/auth/me` says 401, it sends you to `/login?next=<path>`, and signing in brings you back there. `next` must be a path on this site.
 - **Header.** On sign-in and home: the app's name, which links home, and, once signed in, your name and **Sign out**. The lab has a toolbar of its own.
 - **Home** (`/`). With no active session, it offers **Start a blank cluster**, which opens `/session/[id]`. With an active session (queued, starting, live or reconnecting), it shows its status and how long it has run, with **Resume** and **End session**, which asks first. If another tab started a session in the meantime, starting gets 409 from `api`, and home shows that session with Resume instead. The scenario list comes with the scenarios.
 - **The lab** (`/session/[id]`). See [Lab page](#lab-page).
@@ -149,6 +149,7 @@ web/
 │   │   └── session/[id]/    # the lab, and replay/
 │   ├── components/          # what more than one page uses
 │   │   ├── account/         # RequireSignIn, the account menu
+│   │   ├── button/          # WaitingButton: the label becomes a spinner
 │   │   ├── header/          # TopBar, AppHeader
 │   │   ├── icon/
 │   │   ├── notice/          # messages, with a status shape

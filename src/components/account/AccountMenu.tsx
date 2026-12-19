@@ -1,11 +1,11 @@
 "use client";
 
-import Button from "@mui/material/Button";
 import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { WaitingButton } from "@/components/button/WaitingButton";
 import { useAccountStore } from "@/state/account/accountStore";
 import { snackbarDurationMs } from "./constants";
 import { useAccount } from "./hooks/useAccount";
@@ -38,9 +38,9 @@ export function AccountMenu() {
       <Typography variant="body2" color="textSecondary" noWrap sx={{ maxWidth: 240 }}>
         {account.user.displayName}
       </Typography>
-      <Button size="small" loading={pending} onClick={onSignOut}>
+      <WaitingButton size="small" waiting={pending} onClick={onSignOut}>
         Sign out
-      </Button>
+      </WaitingButton>
       <Snackbar
         open={error !== null}
         message={error}
