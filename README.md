@@ -15,7 +15,7 @@ Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-pl
   <img src="assets/web-light.svg" width="100%" alt="On the left, socket.ts receives messages from api and feeds two stores: topology, which holds what exists, and view, which holds where you look. On the right, the lab screen: a topology canvas showing nodes cp, w1 and w2 with their pods and a service, a terminal, the scenario panel with its checks, the helper chat, and the config inspector with an Apply button.">
 </picture>
 
-`web` is the browser application. It has no backend of its own: all data comes from `api`, through a REST client and a single WebSocket.
+`web` is the browser app. It has no backend of its own: all its data comes from `api`, over REST and one WebSocket.
 
 The main screen is the lab at `/session/[id]`:
 
@@ -29,12 +29,12 @@ The main screen is the lab at `/session/[id]`:
 
 ### Data flow
 
-1. `lib/socket/` maintains the WebSocket to `api` and decodes each binary Protobuf message.
+1. `lib/socket/` keeps the WebSocket to `api` open and decodes each binary Protobuf message.
 2. Cluster messages update the **topology** store, which starts from a full snapshot and applies numbered diffs in order.
-3. View messages from the helper update the **view** store, which controls the camera, highlights and annotations.
-4. The canvas renders the topology store through the view store.
+3. View messages from the helper update the **view** store (planned), which controls the camera, highlights and annotations.
+4. The canvas draws the topology store. Once the view store exists, it decides where the canvas looks.
 
-As a result, elements on the canvas originate only from actual cluster state, and the helper can only direct attention to them. Replay uses the same stores and rendering code, with the saved event log as the message source.
+So everything on the canvas comes from the real cluster, and the helper can only point at it. Replay will use the same stores and rendering code, with the saved event log as its source.
 
 ## Routes
 
@@ -45,7 +45,7 @@ As a result, elements on the canvas originate only from actual cluster state, an
 | `/login` | Sign in with GitHub or Google, or with a name in local development |
 | `/` | Scenario list with your progress, blank cluster start, resume the active session |
 | `/session/[id]` | The lab: topology canvas, terminal, scenario panel, helper chat, config inspector |
-| `/session/[id]/replay` | The same lab, fed from the event log instead of the socket |
+| `/session/[id]/replay` | Planned: the same lab, fed from the event log instead of the socket |
 
 ### Screens so far
 
@@ -62,7 +62,7 @@ The signed-in account lives in `state/account/accountStore.ts` (Zustand), filled
 2. **The canvas draws only real cluster state.** Nodes, pods, services and ingresses come from `TopologySnapshot` / `TopologyDiff`, which the harness builds from Kubernetes watches. Never from what the helper says.
 3. **The helper only moves the camera.** Its `ViewIntent` messages (`focus`, `highlight`, `annotate`, `show_config`) change where you look, not what exists.
 
-Replay runs the exact same reducers. It's just a different message source.
+Replay will run the same reducers. Only the message source differs.
 
 **When the helper asks a question.** `AgentQuestion` shows a question card with the options the helper wrote and a free-text box. It sends `AgentAnswer`, and a normal chat message counts as the answer too. Your terminal stays usable while it waits.
 
@@ -76,8 +76,8 @@ Replay runs the exact same reducers. It's just a different message source.
 |---|---|
 | `lib/socket/` | WebSocket client: protobuf-es encode/decode, reconnect with backoff, `reopen` for a fresh snapshot |
 | `lib/api/` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error` |
-| `state/` | Zustand stores: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`), `viewReducer` (intents → camera), scenario, chat, helper state |
-| `components/` | `TopologyCanvas` (React Flow + elkjs: node lanes, pod and resource cards, edges), `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
+| `state/` | Zustand stores: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`), `accountStore` (who is signed in). Planned: `viewReducer` (intents → camera), scenario, chat and helper state |
+| `components/` | `TopologyCanvas` (React Flow + elkjs: node lanes, pod and resource cards, edges), and the small parts pages share: header, notices, buttons, status. Planned: `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
 
 ### REST client
 
@@ -147,7 +147,7 @@ web/
 │   │   ├── not-found.tsx
 │   │   ├── (home)/
 │   │   ├── login/
-│   │   └── session/[id]/    # the lab, and replay/
+│   │   └── session/[id]/    # the lab; planned: replay/
 │   ├── components/          # what more than one page uses
 │   │   ├── account/         # RequireSignIn, the account menu
 │   │   ├── button/          # WaitingButton: the label becomes a spinner
@@ -157,13 +157,13 @@ web/
 │   │   ├── page/            # CenteredPage, WidePage, Loading
 │   │   ├── status/          # status shapes, session status, running time
 │   │   ├── topology/        # the canvas: node lanes, pod and resource cards, edges, elkjs layout
-│   │   ├── chat/            # chat panel, question card
-│   │   ├── terminal/        # xterm.js
-│   │   ├── inspector/       # Monaco
-│   │   ├── timeline/
-│   │   └── scenario/        # scenario panel
+│   │   ├── chat/            # planned: chat panel, question card
+│   │   ├── terminal/        # planned: xterm.js
+│   │   ├── inspector/       # planned: Monaco
+│   │   ├── timeline/        # planned
+│   │   └── scenario/        # planned: scenario panel
 │   ├── lib/                 # api/ (REST client), session/ (phases), socket/, constants.ts
-│   ├── state/               # account/, session/, topology/; later the scenario store, view reducer
+│   ├── state/               # account/, session/, topology/; planned: the scenario store, view reducer
 │   ├── theme/               # design tokens (constants.ts) and the MUI theme
 │   └── biome.json           # this repo's own lint rules
 ├── lint/                    # Biome plugins for those rules
@@ -176,7 +176,7 @@ web/
 
 ### Where code goes
 
-Each page has its own folder in `app/`, and pages never import each other. Code that a second page needs moves to `components/`, `state/` or `lib/`. In every folder, types go in `types.ts`, fixed values in `constants.ts`, pure functions in `utils.ts`, and each component in a file of its own. Each hook gets a `use<Name>.ts` file in a `hooks/` folder next to the code that uses it, and a `hooks/` folder holds nothing else. Biome checks this, so `npm run lint` and CI fail when a file breaks it. [AGENTS.md](AGENTS.md#structure) has the details.
+Each page has its own folder in `app/`, and pages never import each other. Code that a second page needs moves to `components/`, `state/` or `lib/`. In every folder, types go in `types.ts`, fixed values in `constants.ts`, pure functions in `utils.ts`, and each component in a file of its own. Each hook gets a `use<Name>.ts` file in a `hooks/` folder next to the code that uses it, and a `hooks/` folder holds nothing else. Biome checks this, so `npm run lint` and CI fail when a file breaks it. [AGENTS.md](AGENTS.md#structure) has the details, and its [React and Next.js standards](AGENTS.md#react-and-nextjs-standards) say how to write what goes in them.
 
 ## Packages
 
@@ -200,9 +200,14 @@ The version is pinned exactly in `package.json`, without `^` or `~`, so the upda
 
 ## Local development
 
-Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)). `npm ci`, then `npm run dev` serves the app on `http://localhost:3000`. Open it through Caddy on `http://localhost:8080`, so `/api` and `/ws` reach api on the same origin: `docker compose up -d --wait` in this repo starts Caddy, Postgres and RabbitMQ. `compose.yaml` includes `platform`'s dev Compose, so clone `platform` next to this repo; it's the same stack `api` starts, and `docker compose down` stops it. `npm run lint`, `npm run build` and `npm run typecheck` run the same checks as CI, and the `docker build` command under [Packages](#packages) builds the image. Styling: MUI, with `@mui/material-nextjs`'s `AppRouterCacheProvider` and a `ThemeProvider` in the root layout, so the styles arrive with the server's HTML. The theme is in `src/theme/` and has one dark look, whatever the system setting. The font is the system font on a Mac and Inter elsewhere, which `next/font` downloads at build time and serves from the app. No Tailwind. There are no tests yet.
+Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)), then run `npm ci`.
 
-No real sandbox needed. Run api with the **fake sandbox**. It drives the socket with a scripted cluster, so the canvas, scenario panel, chat and terminal can be built before any real sandbox exists.
+- **The app:** `npm run dev` serves it on `http://localhost:3000`. Open it through Caddy on `http://localhost:8080`, so `/api` and `/ws` reach api on the same origin.
+- **Caddy, Postgres and RabbitMQ:** `docker compose up -d --wait` in this repo starts them, and `docker compose down` stops them. `compose.yaml` includes `platform`'s dev Compose, so clone `platform` next to this repo. It's the same stack `api` starts.
+- **The sandbox:** you don't need a real one. Run api with the **fake sandbox**, which drives the socket with a scripted cluster, so you can build the canvas, scenario panel, chat and terminal before any real sandbox exists.
+- **Checks:** `npm run lint`, `npm run build` and `npm run typecheck` run the same checks as CI. The `docker build` command under [Packages](#packages) builds the image. There are no tests yet.
+- **Styling:** MUI, no Tailwind. `@mui/material-nextjs`'s `AppRouterCacheProvider` and a `ThemeProvider` sit in the root layout, so the styles arrive with the server's HTML. The theme is in `src/theme/` and has one dark look, whatever the system setting.
+- **Font:** the system font on a Mac and Inter elsewhere, which `next/font` downloads at build time and serves from the app.
 
 **Ships:** the `web` container image (multi-arch) → GHCR. It runs in the stack on the course VM. Each merge to `main` publishes `ghcr.io/kubernetes-learning-platform/web:<commit SHA>` for linux/amd64 and linux/arm64 (`.github/workflows/images.yml`), never `latest`, and a manual deploy picks which one runs. The image is public (Filip, 2026-12-18), so a host pulls it without logging in. Use HTTPS-only browser APIs (clipboard, `crypto.randomUUID`) freely: the app is always served over HTTPS.
 

@@ -8,7 +8,7 @@ The Next.js (App Router) frontend of kubernetes-learning-platform, a live Kubern
 
 | Route | Screen |
 |---|---|
-| `/login` | Sign in with a name (name only for now) |
+| `/login` | Sign in with GitHub or Google, or with a name in local development |
 | `/` | Scenario list with progress, blank cluster start, resume the active session |
 | `/session/[id]` | The lab: topology canvas, terminal, scenario panel, helper chat, config inspector |
 | `/session/[id]/replay` | The same lab, fed from the event log instead of the socket |
@@ -16,7 +16,7 @@ The Next.js (App Router) frontend of kubernetes-learning-platform, a live Kubern
 Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs for the canvas, xterm.js for the terminal, Monaco for the inspector, Zustand for state, protobuf-es for messages, Biome for lint and format. MUI for components and theming, with `@mui/material-nextjs`. No Tailwind.
 
 - **Owners:** Angela and Matea, who split `api` and `web` by feature.
-- **Status:** in progress. The scaffold (web#1), the MUI shell with the REST client (web#5), sign-in with the home screen (web#6), and the topology reducer and store (web#7) are in; the lab page and the canvas are not. There are no tests yet.
+- **Status:** in progress. The scaffold (web#1), the MUI shell with the REST client (web#5), sign-in with the home screen (web#6), the topology reducer and store (web#7), the socket client with the lab page (web#8), the topology canvas (web#9), and sign-in with GitHub and Google (web#19) are in. The terminal, scenario panel, helper chat, inspector and replay are not. There are no tests yet.
 - **Design docs:** `README.md` here, and ARCHITECTURE §4.4 and FEATURES in the `docs` repo. Where they disagree, the `docs` repo wins.
 - **Visual design:** [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the `docs` repo, taken from the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. Read it before you write or change any screen. See [Visual design](#visual-design).
 
@@ -32,6 +32,7 @@ web/
 │   ├── theme/          # the design's tokens (constants.ts) and the MUI theme made from them
 │   └── biome.json      # this repo's own lint rules: the structure below
 ├── lint/               # the Biome plugins those rules use
+├── fix-soon.md         # fixes from the 2026-12-19 audit, in order; a fix's PR deletes its row
 ├── next.config.ts      # standalone output, Cache Components, Partial Prefetching, agentRules: false
 ├── package.json        # npm; @biomejs/biome pinned to the $schema version, contracts pinned exactly
 ├── .npmrc              # the @kubernetes-learning-platform scope from GitHub Packages
@@ -119,6 +120,69 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 - **React.** In development React mounts each page twice, so the lab opens a socket, closes it at once, and opens another; that's expected and doesn't happen in a build. Effects clean up their sockets, terminals and subscriptions. Large lists and graphs avoid needless re-renders. The selectors in `state/topology/selectors.ts` return the same array while a kind's or an entity's items are unchanged, because in Zustand 5 a selector that returns a new array on every call makes React render in a loop. New selectors keep that, or use `useShallow`.
 - **Accessibility.** Interactive elements are reachable by keyboard and have labels.
 - **No comments in code.** Hand-written TypeScript has no comments. Anything a reader needs that the names can't say, such as why a check exists, goes in this file instead, or in `README.md` when it describes behavior. Generated files such as `next-env.d.ts` stay as generated, and tool directives such as `biome-ignore` are allowed.
+
+## React and Next.js standards
+
+Rules for every page, component and hook. They come from an audit of this repo on 2026-12-19 and add to the [code rules](#code-rules) above. New code follows them from the start. The code in brackets is the finding in [fix-soon.md](fix-soon.md), which lists the places that don't follow the rule yet. A rule marked *after S7* starts when that fix is merged.
+
+### Pages, layouts and errors
+
+| Do | Don't |
+|---|---|
+| Keep `page.tsx` and `layout.tsx` server components, as they are now. Put `"use client"` on the components under them that use the browser or talk to `api`. | Make a whole page a client component because one part of it needs a hook. |
+| Give every page an error screen, an `error.tsx` in its folder or one above it, with a button that calls `retry()`. Put a boundary of its own around each lab panel, made with `catchError` from `next/error`. (B2) | Let one panel's error blank the whole lab. Don't use `reset()` for the button: it renders again without fetching again. |
+| Put what several pages share, such as the header and the sign-in check, in a route group's `layout.tsx`. *After S1 and S2.* | Render `AppHeader` or `RequireSignIn` in each page, which mounts them again on every navigation and leaves a page open when someone forgets. |
+| Let `src/proxy.ts` check only whether the sign-in cookie is there, and send a visitor without one to `/login`. *After S1.* | Call api from it, or take the cookie as proof of a sign-in. Don't send someone who has a cookie away from `/login`: when api no longer accepts that cookie, the two redirects loop. |
+| Resolve a redirect target from the URL against a fixed origin. Fall back to `/` when it doesn't parse, when the origin changed, or when the resolved path starts with `//`. (B1) | Check only the first characters of what's in the URL, or follow the resolved path without checking it again. |
+| Pass the page's `params` promise down and read it with `use(params)`, inside `Suspense`. (N4) | Call `useParams` in a screen. |
+| Leave `use cache` out. The Next server never calls api (DECIDED 2026-11-19), so it has nothing to cache. | Fetch on the server to give Cache Components something to do. |
+
+### Data and actions
+
+| Do | Don't |
+|---|---|
+| Pass a signal to every read, and abort it when the component unmounts or a newer read starts. (S3) | Reload without a signal, so a slow old reply can replace a newer one. |
+| Read through one shared data layer. *After S3, which still has to choose it.* Until then, build a new read the way `useSession` does. | Bring in a data library, or a cache of your own, in a feature PR. |
+| Run a button's call in `useTransition` and a form's in `useActionState`. The submit button reads `useFormStatus`. (S4) | Keep a `pending` flag in `useState`, or handle `onSubmit` with `preventDefault`. |
+| Return what the learner typed from the form's action, and pass it back as the field's `defaultValue`. | Expect the field to keep its text. React clears an uncontrolled form when its action finishes, also when api refused it. |
+| Wrap a state update that comes after an `await` in `startTransition` again. | Count on the transition to cover it. |
+
+### Effects
+
+| Do | Don't |
+|---|---|
+| Use `useEffect` to connect to something outside React: a socket, a timer, an observer, the router. | Use it to work out a value from props or state. Work it out while rendering. |
+| Put a callback that an effect calls, but shouldn't restart for, in `useEffectEvent`. The lab socket's `onStop` is one. (S12) | List an Effect Event as a dependency, pass it to another component or hook, or use it to hide a missing dependency. |
+| Read a value that many components share and React doesn't own, such as the clock, with `useSyncExternalStore`. (N3) | Start a timer or a listener in each component. |
+
+### Rendering and speed
+
+| Do | Don't |
+|---|---|
+| Leave memoizing to the React Compiler. *After S7.* Until then, keep the `useMemo` and `useCallback` calls that are there. | Add them by hand once the compiler is on. |
+| Wrap React Flow's node and edge components in `memo`, and keep `nodeTypes` and `edgeTypes` the same objects on every render. This stays after S7. (S6) | Make a new `nodeTypes` object while rendering. |
+| Reuse a node's or an edge's object while its entity and position are unchanged. (S6) | Build every node again on every diff, which draws every card again. |
+| Run elkjs in a worker that is created once, and give the canvas the topology through `useDeferredValue`. (S6) | Do heavy work on the main thread. It holds up the toolbar and the socket's messages. |
+| Load xterm.js and Monaco with `next/dynamic` and `ssr: false`, as an exported component in a client file of its own. | Import them at the top of a screen. |
+| Hide a lab panel with `<Activity>`, which keeps its state and its DOM. It also cleans up the panel's effects, so what must keep running, such as the terminal's stream, lives outside the panel. | Unmount a panel to hide it. |
+
+### Accessibility and page setup
+
+| Do | Don't |
+|---|---|
+| Give an element with an `aria-label` a role, and make the diagram's nodes focusable. (S8) | Label a plain `div`. Screen readers ignore it. |
+| Announce a change with `role="status"`, and keep `role="alert"` for errors. (S8, N8) | Announce an info or success notice as an alert. |
+| Keep a waiting button focusable, with `aria-disabled` and an `onClick` that does nothing while it waits. (N7) | Set `disabled` while it waits, which drops keyboard focus. |
+| Use `100dvh` for a full-height screen. (N2) | Use `100vh`, which is taller than the visible area on a phone. |
+| Set the color scheme and theme color in the root layout's `viewport` export, with values from `theme/constants.ts`. (N1) | Repeat a color value in the layout. |
+
+### TypeScript and tests
+
+| Do | Don't |
+|---|---|
+| Treat an array index and a `Map` lookup as possibly `undefined`. (S11) | Use `!` to say that the value is there. |
+| Put logic with rules of its own in a pure function in `utils.ts` or in a reducer, so it can be tested. Tests come in Milestone 3. (S10) | Write it inside an effect or a component. |
+| Pin runtime packages to an exact version. (N6) | Use `^` or `~` for `@bufbuild/protobuf`, which has to match the code `contracts` generates. |
 
 ## Releases and dependencies
 
