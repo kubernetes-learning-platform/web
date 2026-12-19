@@ -1,5 +1,5 @@
 import { type DescMessage, fromJson, type MessageShape } from "@bufbuild/protobuf";
-import { unreachableError, unreadableReplyError } from "./constants";
+import { requestTimeoutMs, unreachableError, unreadableReplyError } from "./constants";
 import type { ApiResult, CallOptions, Method } from "./types";
 import { failure, readError, requestInit } from "./utils";
 
@@ -21,7 +21,9 @@ export async function callApi(
   response: DescMessage | null,
   options: CallOptions = {},
 ): Promise<ApiResult<unknown>> {
-  const init = requestInit(method, options);
+  const timeout = AbortSignal.timeout(requestTimeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  const init = requestInit(method, { ...options, signal });
 
   let reply: Response;
   try {
@@ -51,6 +53,6 @@ export async function callApi(
       throw cause;
     }
 
-    return failure(status, unreadableReplyError);
+    return timeout.aborted ? failure(0, unreachableError) : failure(status, unreadableReplyError);
   }
 }

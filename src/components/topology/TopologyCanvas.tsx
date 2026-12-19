@@ -2,35 +2,23 @@ import "@xyflow/react/dist/base.css";
 import Box from "@mui/material/Box";
 import { useTheme } from "@mui/material/styles";
 import { Background, BackgroundVariant, ReactFlow } from "@xyflow/react";
-import { useMemo } from "react";
+import { useDeferredValue } from "react";
 import { Loading } from "@/components/page/Loading";
 import { useTopologyStore } from "@/state/topology/topologyStore";
-import { BoxNode } from "./BoxNode";
-import { fitOptions, staleOpacity, zoom } from "./constants";
+import { ClusterSummary } from "./ClusterSummary";
+import { diagramLabel, diagramRole, fitOptions, flowLabels, staleOpacity, zoom } from "./constants";
+import { edgeTypes, nodeTypes } from "./flowTypes";
+import { useFlowGraph } from "./hooks/useFlowGraph";
 import { useFollowGraph } from "./hooks/useFollowGraph";
 import { useTopologyLayout } from "./hooks/useTopologyLayout";
-import { LaneNode } from "./LaneNode";
 import { LayoutNotice } from "./LayoutNotice";
-import { MissingNode } from "./MissingNode";
-import { PodNode } from "./PodNode";
-import { TopologyEdge } from "./TopologyEdge";
 import type { TopologyCanvasProps } from "./types";
-import { flowGraph } from "./utils";
 
 export function TopologyCanvas({ stale }: TopologyCanvasProps) {
   const theme = useTheme();
-  const topology = useTopologyStore((store) => store.topology);
+  const topology = useDeferredValue(useTopologyStore((store) => store.topology));
   const { layout, failed } = useTopologyLayout(topology);
-  const arrowColor = theme.palette.line.edge;
-  const graph = useMemo(
-    () => (layout ? flowGraph(topology, layout, arrowColor) : null),
-    [topology, layout, arrowColor],
-  );
-  const nodeTypes = useMemo(
-    () => ({ lane: LaneNode, pod: PodNode, box: BoxNode, missing: MissingNode }),
-    [],
-  );
-  const edgeTypes = useMemo(() => ({ topology: TopologyEdge }), []);
+  const graph = useFlowGraph(topology, layout, theme.palette.line.edge);
   const { boxRef, onInit, onMoveStart } = useFollowGraph(graph);
 
   if (!graph) {
@@ -40,7 +28,9 @@ export function TopologyCanvas({ stale }: TopologyCanvasProps) {
   return (
     <Box
       ref={boxRef}
-      aria-label="Cluster diagram"
+      role="group"
+      aria-label={diagramLabel}
+      aria-roledescription={diagramRole}
       aria-busy={stale}
       sx={{
         position: "absolute",
@@ -49,14 +39,16 @@ export function TopologyCanvas({ stale }: TopologyCanvasProps) {
         "& .react-flow__viewport": { opacity: stale ? staleOpacity : 1 },
       }}
     >
+      <ClusterSummary topology={topology} />
       <ReactFlow
         nodes={graph.nodes}
         edges={graph.edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        ariaLabelConfig={flowLabels}
         nodesDraggable={false}
         nodesConnectable={false}
-        nodesFocusable={false}
+        nodesFocusable
         edgesFocusable={false}
         elementsSelectable={false}
         zIndexMode="auto"

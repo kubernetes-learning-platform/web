@@ -2,13 +2,14 @@ import Box from "@mui/material/Box";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { NodeProps } from "@xyflow/react";
+import { memo } from "react";
 import { StatusGlyph } from "@/components/status/StatusGlyph";
 import { radii } from "@/theme/constants";
 import { NodeHandles } from "./NodeHandles";
 import type { LaneFlowNode } from "./types";
 import { entityLook, isFailing, nodeAddress, nodeRole, podCount, statusWords } from "./utils";
 
-export function LaneNode({ data }: NodeProps<LaneFlowNode>) {
+export const LaneNode = memo(function LaneNode({ data }: NodeProps<LaneFlowNode>) {
   const { entity, pods } = data;
   const look = entityLook(entity);
   const down = isFailing(entity);
@@ -78,4 +79,4 @@ export function LaneNode({ data }: NodeProps<LaneFlowNode>) {
       </Stack>
     </Box>
   );
-}
+});

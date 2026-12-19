@@ -140,7 +140,7 @@ export const endpointLooks: Record<EdgeState, HealthStatus | null> = {
 
 export const edgeVerbs: Record<EdgeType, string> = {
   [EdgeType.UNSPECIFIED]: "is linked to",
-  [EdgeType.OWNS]: "owns",
+  [EdgeType.OWNS]: "manages",
   [EdgeType.RUNS_ON]: "runs on",
   [EdgeType.ROUTES_TO]: "routes traffic to",
   [EdgeType.SELECTS]: "routes traffic to",
@@ -166,10 +166,37 @@ export const fitOptions = { padding: fitPadding, maxZoom: 1 } as const;
 
 export const refitDuration = 300;
 
-export const layoutFailedText = "The diagram couldn't be drawn. Reload the page to try again.";
+export const layoutFailedText = "The diagram couldn’t be drawn. Reload the page to try again.";
 
 export const layoutStaleText =
-  "The diagram couldn't be updated, so it may be out of date. Reload the page to try again.";
+  "The diagram couldn’t be updated, so it may be out of date. Reload the page to try again.";
+
+export const diagramCrashedText = "The diagram stopped working. The rest of the lab still runs.";
+
+export const diagramLabel = "Your cluster";
+
+export const diagramRole = "cluster diagram";
+
+export const flowLabels = {
+  "node.a11yDescription.default": "",
+  "node.a11yDescription.keyboardDisabled": "",
+  "edge.a11yDescription.default": "",
+} as const;
+
+export const hiddenText = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+} as const;
+
+export const unhealthy: ReadonlySet<Health> = new Set([
+  Health.WARNING,
+  Health.ERROR,
+  Health.UNKNOWN,
+]);
 
 export const handleSides: readonly HandleSide[] = ["top", "bottom", "left", "right"];
 

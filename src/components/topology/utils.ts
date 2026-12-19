@@ -29,6 +29,7 @@ import {
   route,
   spacing,
   trafficEdges,
+  unhealthy,
 } from "./constants";
 import type {
   CardOutline,
@@ -100,11 +101,9 @@ export function layoutGraph(topology: Topology): ElkNode {
   return { id: "topology", layoutOptions, children, edges };
 }
 
-export async function computeLayout(graph: ElkNode): Promise<Layout> {
-  const { default: Elk } = await import("elkjs/lib/elk.bundled.js");
-  const result = await new Elk().layout(graph);
+export function positionsOf(graph: ElkNode): Layout {
   const positions = new Map<string, XYPosition>();
-  for (const child of result.children ?? []) {
+  for (const child of graph.children ?? []) {
     positions.set(child.id, { x: child.x ?? 0, y: child.y ?? 0 });
   }
   return positions;
@@ -114,6 +113,33 @@ export function flowGraph(topology: Topology, layout: Layout, arrowColor: string
   const lanes = lanesOf(topology);
   const placed = placeNodes(topology, layout, lanes);
   return { nodes: placed.nodes, edges: flowEdges(topology, placed, lanes, arrowColor) };
+}
+
+export function keepsUnchanged(): (next: FlowGraph) => FlowGraph {
+  let nodes = new Map<string, TopologyFlowNode>();
+  let edges = new Map<string, TopologyFlowEdge>();
+
+  return (next) => {
+    const graph = {
+      nodes: next.nodes.map((node) => unchanged(nodes.get(node.id), node)),
+      edges: next.edges.map((edge) => unchanged(edges.get(edge.id), edge)),
+    };
+    nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+    edges = new Map(graph.edges.map((edge) => [edge.id, edge]));
+    return graph;
+  };
+}
+
+export function clusterSummary(topology: Topology): string {
+  const entities = sortedEntities(topology);
+  const nodes = entities.filter((entity) => entity.kind === nodeKind).length;
+  const count = nodes === 1 ? "1 node" : `${nodes} nodes`;
+  const problems = entities
+    .filter((entity) => unhealthy.has(entity.status?.health ?? Health.UNSPECIFIED))
+    .map((entity) => `${entity.kind} ${entity.name}, ${statusWords(entity)}`);
+  return problems.length === 0
+    ? `${count}. No problems.`
+    : `${count}. Needs attention: ${problems.join("; ")}.`;
 }
 
 export function entityLook(entity: Entity): HealthStatus {
@@ -157,23 +183,22 @@ export function markerPoint(x: number, y: number, side: Position): XYPosition {
   return { x: x + offset.x, y: y + offset.y };
 }
 
-function boxSubtitle(entity: Entity, topology: Topology): string {
+function boxDetail(entity: Entity, topology: Topology): string {
   const { kind, status } = entity;
   if (kind === "Service") {
     const count = endpointCount(topology, entity.id);
-    return `Service · ${count} ${count === 1 ? "endpoint" : "endpoints"}`;
+    return `${count} ${count === 1 ? "endpoint" : "endpoints"}`;
   }
   if (kind === "Ingress") {
     const path = factOf(entity, pathFact);
-    return path ? `Ingress · path ${path}` : kind;
+    return path && `path ${path}`;
   }
   if (status?.desired === undefined) {
-    return kind;
+    return "";
   }
-  if (kind === "ReplicaSet") {
-    return `ReplicaSet · ${status.desired} desired`;
-  }
-  return `${kind} · ${status.ready ?? 0} of ${status.desired} ready`;
+  return kind === "ReplicaSet"
+    ? `${status.desired} desired`
+    : `${status.ready ?? 0} of ${status.desired} ready`;
 }
 
 function placeNodes(topology: Topology, layout: Layout, lanes: Lanes): Placed {
@@ -196,7 +221,6 @@ function placeNodes(topology: Topology, layout: Layout, lanes: Lanes): Placed {
     if (!position) {
       continue;
     }
-    const label = `${entity.kind} ${entity.name}, ${statusWords(entity)}`;
 
     if (entity.kind === nodeKind) {
       const laneRect = { ...position, width: lane.width, height };
@@ -208,7 +232,7 @@ function placeNodes(topology: Topology, layout: Layout, lanes: Lanes): Placed {
         width: lane.width,
         height,
         data: { entity, pods: pods.length },
-        ariaLabel: label,
+        ariaLabel: `${entity.kind} ${entity.name}, ${statusWords(entity)}`,
       });
       rects.set(entity.id, laneRect);
       laneRects.push(laneRect);
@@ -232,13 +256,14 @@ function placeNodes(topology: Topology, layout: Layout, lanes: Lanes): Placed {
         podLanes.set(pod.id, laneRect);
       });
     } else {
+      const detail = boxDetail(entity, topology);
       nodes.push({
         id: entity.id,
         type: "box",
         position,
         ...card,
-        data: { entity, subtitle: boxSubtitle(entity, topology) },
-        ariaLabel: label,
+        data: { entity, subtitle: [entity.kind, detail].filter(Boolean).join(" · ") },
+        ariaLabel: [`${entity.kind} ${entity.name}`, detail].filter(Boolean).join(", "),
       });
       rects.set(entity.id, { ...position, ...card });
     }
@@ -253,7 +278,7 @@ function placeNodes(topology: Topology, layout: Layout, lanes: Lanes): Placed {
         position,
         ...card,
         data: { label: target },
-        ariaLabel: `${target}, which doesn't exist`,
+        ariaLabel: `${target}, which doesn’t exist`,
       });
       rects.set(id, { ...position, ...card });
     }
@@ -357,7 +382,7 @@ function flowEdges(
       target,
       sourceHandle,
       targetHandle,
-      ariaLabel: broken ? `${label}, which doesn't exist` : label,
+      ariaLabel: broken ? `${label}, which doesn’t exist` : label,
       markerEnd: broken
         ? undefined
         : { type: MarkerType.ArrowClosed, color: arrowColor, width: arrowSize, height: arrowSize },
@@ -623,6 +648,32 @@ function byName(a: Entity, b: Entity): number {
   return (
     compareText(a.name, b.name) || compareText(a.namespace, b.namespace) || compareText(a.id, b.id)
   );
+}
+
+function unchanged<T extends object>(before: T | undefined, after: T): T {
+  return before && sameValue(before, after) ? before : after;
+}
+
+function sameValue(a: unknown, b: unknown, depth = 4): boolean {
+  if (Object.is(a, b)) {
+    return true;
+  }
+  if (depth === 0 || !isRecord(a) || !isRecord(b) || isEntity(a) || isEntity(b)) {
+    return false;
+  }
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && sameValue(a[key], b[key], depth - 1))
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isEntity(value: Record<string, unknown>): boolean {
+  return "$typeName" in value;
 }
 
 function compareText(a: string, b: string): number {

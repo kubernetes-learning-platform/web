@@ -1,6 +1,8 @@
 import type { SessionState } from "./types";
 
-export const noSeq = BigInt(0);
+export const sessionsKey = ["sessions"] as const;
+
+export const noSeq = 0n;
 
 export const initialSession: SessionState = {
   status: null,
