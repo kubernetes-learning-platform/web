@@ -1,0 +1,7 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsDirective() as $directive where {
+  $directive <: r"(?s).*use (?:cache|server).*",
+  register_diagnostic(span=$directive, message="The Next server never calls api, so it has nothing to cache and no actions. Load data in the browser through a query.")
+}

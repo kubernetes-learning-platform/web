@@ -1,6 +1,7 @@
 import type { EdgeState, EdgeType, Entity } from "@kubernetes-learning-platform/contracts";
 import type { Edge, Node, OnInit, OnMoveStart, XYPosition } from "@xyflow/react";
 import type { RefCallback } from "react";
+import type { Topology } from "@/state/topology/types";
 
 export type EntityData = {
   entity: Entity;
@@ -83,6 +84,10 @@ export type CardOutline = {
 
 export type TopologyCanvasProps = {
   stale: boolean;
+};
+
+export type ClusterSummaryProps = {
+  topology: Topology;
 };
 
 export type TopologyLayout = {

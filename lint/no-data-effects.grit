@@ -1,0 +1,8 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsCallExpression(callee=$callee) as $call where {
+  $callee <: r"^(?:callApi|request|fetch)$",
+  $call <: within JsCallExpression(callee=r"^(?:useEffect|useLayoutEffect)$"),
+  register_diagnostic(span=$call, message="Don't load data in an effect. Write a query in queries.ts and read it with useSuspenseQuery.")
+}

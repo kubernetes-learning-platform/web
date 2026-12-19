@@ -1,12 +1,13 @@
 import Box from "@mui/material/Box";
 import type { NodeProps } from "@xyflow/react";
+import { memo } from "react";
 import { StatusGlyph } from "@/components/status/StatusGlyph";
 import { cardStyle, nameStyle } from "./constants";
 import { NodeHandles } from "./NodeHandles";
 import type { PodFlowNode } from "./types";
 import { entityLook, isFailing, isTerminating, outlineOf, statusWords } from "./utils";
 
-export function PodNode({ data }: NodeProps<PodFlowNode>) {
+export const PodNode = memo(function PodNode({ data }: NodeProps<PodFlowNode>) {
   const { entity } = data;
   const look = entityLook(entity);
   const terminating = isTerminating(entity);
@@ -31,4 +32,4 @@ export function PodNode({ data }: NodeProps<PodFlowNode>) {
       </Box>
     </Box>
   );
-}
+});

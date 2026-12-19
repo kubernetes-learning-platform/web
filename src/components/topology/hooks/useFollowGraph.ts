@@ -1,5 +1,5 @@
 import type { ReactFlowInstance } from "@xyflow/react";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { fitOptions, refitDuration } from "@/components/topology/constants";
 import type {
   FlowGraph,
@@ -27,32 +27,30 @@ export function useFollowGraph(graph: FlowGraph | null): FollowGraph {
     }
   }, [graph]);
 
-  const boxRef = useCallback((box: HTMLDivElement | null) => {
-    boxElement.current = box;
-    if (!box) {
-      return;
-    }
-    const observer = new ResizeObserver(() => {
-      if (!movedRef.current) {
-        flowRef.current?.fitView(fitOptions);
+  return {
+    boxRef: (box) => {
+      boxElement.current = box;
+      if (!box) {
+        return;
       }
-    });
-    observer.observe(box);
-    return () => {
-      observer.disconnect();
-      boxElement.current = null;
-    };
-  }, []);
-
-  const onInit = useCallback((flow: ReactFlowInstance<TopologyFlowNode, TopologyFlowEdge>) => {
-    flowRef.current = flow;
-  }, []);
-
-  const onMoveStart = useCallback((event: MouseEvent | TouchEvent | null) => {
-    if (event) {
-      movedRef.current = true;
-    }
-  }, []);
-
-  return { boxRef, onInit, onMoveStart };
+      const observer = new ResizeObserver(() => {
+        if (!movedRef.current) {
+          flowRef.current?.fitView(fitOptions);
+        }
+      });
+      observer.observe(box);
+      return () => {
+        observer.disconnect();
+        boxElement.current = null;
+      };
+    },
+    onInit: (flow) => {
+      flowRef.current = flow;
+    },
+    onMoveStart: (event) => {
+      if (event) {
+        movedRef.current = true;
+      }
+    },
+  };
 }

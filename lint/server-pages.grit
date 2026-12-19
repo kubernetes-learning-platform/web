@@ -1,0 +1,7 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsDirective() as $directive where {
+  $directive <: r"(?s).*use client.*",
+  register_diagnostic(span=$directive, message="Pages and layouts stay server components. Put \"use client\" on the component under them that needs the browser.")
+}

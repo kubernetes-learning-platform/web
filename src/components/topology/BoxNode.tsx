@@ -1,11 +1,12 @@
 import Box from "@mui/material/Box";
 import type { NodeProps } from "@xyflow/react";
+import { memo } from "react";
 import { cardStyle, nameStyle } from "./constants";
 import { NodeHandles } from "./NodeHandles";
 import type { BoxFlowNode } from "./types";
 import { outlineOf } from "./utils";
 
-export function BoxNode({ data }: NodeProps<BoxFlowNode>) {
+export const BoxNode = memo(function BoxNode({ data }: NodeProps<BoxFlowNode>) {
   const { entity, subtitle } = data;
 
   return (
@@ -21,4 +22,4 @@ export function BoxNode({ data }: NodeProps<BoxFlowNode>) {
       </Box>
     </Box>
   );
-}
+});

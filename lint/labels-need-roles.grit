@@ -1,0 +1,12 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes) as $element,
+  JsxSelfClosingElement(name=$name, attributes=$attributes) as $element
+} where {
+  $name <: r"^(?:div|span|Box|Stack)$",
+  $attributes <: contains JsxAttribute(name=r"^aria-label$"),
+  $attributes <: not contains JsxAttribute(name=r"^(?:role|component)$"),
+  register_diagnostic(span=$element, message="Screen readers ignore an aria-label on a plain element. Give it a role, or a component that has one.")
+}

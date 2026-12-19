@@ -1,10 +1,11 @@
 import Box from "@mui/material/Box";
 import type { NodeProps } from "@xyflow/react";
+import { memo } from "react";
 import { cardStyle, missingOutline } from "./constants";
 import { NodeHandles } from "./NodeHandles";
 import type { MissingFlowNode } from "./types";
 
-export function MissingNode({ data }: NodeProps<MissingFlowNode>) {
+export const MissingNode = memo(function MissingNode({ data }: NodeProps<MissingFlowNode>) {
   return (
     <Box sx={[cardStyle, missingOutline]}>
       <NodeHandles />
@@ -16,4 +17,4 @@ export function MissingNode({ data }: NodeProps<MissingFlowNode>) {
       </Box>
     </Box>
   );
-}
+});

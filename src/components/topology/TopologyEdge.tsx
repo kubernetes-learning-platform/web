@@ -2,12 +2,13 @@ import { EdgeState, EdgeType } from "@kubernetes-learning-platform/contracts";
 import Box from "@mui/material/Box";
 import { useTheme } from "@mui/material/styles";
 import { BaseEdge, EdgeLabelRenderer, type EdgeProps, getSmoothStepPath } from "@xyflow/react";
+import { memo } from "react";
 import { StatusGlyph } from "@/components/status/StatusGlyph";
 import { dash, edgeRadius, edgeWidth, endpointLooks, endpointMark } from "./constants";
 import type { TopologyFlowEdge } from "./types";
 import { endMark, markerPoint, roundedPath } from "./utils";
 
-export function TopologyEdge({
+export const TopologyEdge = memo(function TopologyEdge({
   id,
   data,
   markerEnd,
@@ -67,4 +68,4 @@ export function TopologyEdge({
       )}
     </>
   );
-}
+});

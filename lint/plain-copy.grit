@@ -1,0 +1,28 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsStringLiteralExpression() as $text,
+  JsTemplateChunkElement() as $text,
+  JsxString() as $text,
+  JsxText() as $text
+} where {
+  or {
+    and {
+      $text <: r"(?s).*[A-Za-z]'[a-z].*",
+      register_diagnostic(span=$text, message="Use a typographic apostrophe (’) in the app's text.")
+    },
+    and {
+      $text <: r"(?s).*[A-Za-z]!(?:[\s\"'].*|)$",
+      register_diagnostic(span=$text, message="No exclamation marks in the app's text.")
+    },
+    and {
+      $text <: r"(?is).*\b(?:oops|whoops|uh-oh|awesome|simply|seamless(?:ly)?|effortless(?:ly)?|supercharge|something went wrong)\b.*",
+      register_diagnostic(span=$text, message="Say what happened, why, and what to do next, in plain words.")
+    },
+    and {
+      $text <: r"(?s).*\bAI\b.*",
+      register_diagnostic(span=$text, message="The app calls it the helper, not AI.")
+    }
+  }
+}

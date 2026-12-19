@@ -1,0 +1,14 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsFunctionDeclaration(parameters=$parameters) as $part where {
+    $parameters <: r"(?s).*:\s*(?:NodeProps|EdgeProps)\b.*",
+    register_diagnostic(span=$part, message="Wrap React Flow's node and edge components in memo, or every diff draws all of them again.")
+  },
+  JsxAttribute(name=$name, initializer=$value) as $types where {
+    $name <: r"^(?:nodeTypes|edgeTypes)$",
+    $value <: r"(?s)^=\s*\{\s*\{.*",
+    register_diagnostic(span=$types, message="Use the nodeTypes and edgeTypes from flowTypes.ts. A new object on every render mounts every card again.")
+  }
+}

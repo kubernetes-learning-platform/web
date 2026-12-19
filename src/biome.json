@@ -26,6 +26,81 @@
       "path": "../lint/hooks-only.grit",
       "includes": ["**/hooks/**"],
       "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/dynamic-viewport-height.grit",
+      "includes": ["**/*.ts", "**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/server-pages.grit",
+      "includes": ["**/page.tsx", "**/layout.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/no-server-data.grit",
+      "includes": ["**/*.ts", "**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/sign-in-in-layouts.grit",
+      "includes": ["**/*.ts", "**/*.tsx", "!**/app/**/layout.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/checked-redirects.grit",
+      "includes": ["**/*.ts", "**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/panels-in-boundaries.grit",
+      "includes": ["**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/error-screens-retry.grit",
+      "includes": ["**/error.tsx", "**/global-error.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/no-pending-state.grit",
+      "includes": ["**/*.ts", "**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/no-data-effects.grit",
+      "includes": ["**/*.ts", "**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/form-actions.grit",
+      "includes": ["**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/waiting-buttons.grit",
+      "includes": ["**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/no-manual-memo.grit",
+      "includes": ["**/*.ts", "**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/flow-parts-memoized.grit",
+      "includes": ["**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/labels-need-roles.grit",
+      "includes": ["**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
+      "path": "../lint/plain-copy.grit",
+      "includes": ["**/*.ts", "**/*.tsx"],
+      "resolutionKind": "config"
     }
   ],
   "linter": {
@@ -48,11 +123,38 @@
         },
         "useComponentExportOnlyModules": {
           "level": "error",
-          "options": { "allowExportNames": ["metadata"] }
+          "options": {
+            "allowExportNames": ["metadata", "instant"]
+          }
+        },
+        "noNonNullAssertion": "error",
+        "useReactFunctionComponents": "error",
+        "noRestrictedGlobals": {
+          "level": "error",
+          "options": {
+            "deniedGlobals": {
+              "fetch": "Call api through a query or a mutation, which use callApi.",
+              "XMLHttpRequest": "Call api through a query or a mutation, which use callApi.",
+              "EventSource": "The lab has one socket. Open it with openSessionSocket.",
+              "WebSocket": "The lab has one socket. Open it with openSessionSocket."
+            }
+          }
         }
       },
       "suspicious": {
-        "noImportCycles": "error"
+        "noImportCycles": "error",
+        "noReactForwardRef": "error"
+      },
+      "correctness": {
+        "useHookAtTopLevel": "error",
+        "useExhaustiveDependencies": "error",
+        "noNestedComponentDefinitions": "error",
+        "noComponentHookFactories": "error",
+        "noReactPropAssignments": "error"
+      },
+      "nursery": {
+        "useReactCompiler": "error",
+        "noReactObjectTypeAsDefaultProp": "error"
       }
     }
   },
@@ -154,7 +256,7 @@
       }
     },
     {
-      "includes": ["**/app/(home)/hooks/**"],
+      "includes": ["**/app/(site)/(signed-in)/(home)/hooks/**"],
       "linter": {
         "rules": {
           "style": {
@@ -163,7 +265,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@/app/**", "./*/**", "!@/app/(home)/*"],
+                    "group": ["@/app/**", "./*/**", "!@/app/(site)/(signed-in)/(home)/*"],
                     "message": "A page's hooks import other hooks with ./ and their own page with @/app/<page>/, never another page."
                   },
                   {
@@ -178,7 +280,7 @@
       }
     },
     {
-      "includes": ["**/app/login/hooks/**"],
+      "includes": ["**/app/(site)/login/hooks/**"],
       "linter": {
         "rules": {
           "style": {
@@ -187,7 +289,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@/app/**", "./*/**", "!@/app/login/*"],
+                    "group": ["@/app/**", "./*/**", "!@/app/(site)/login/*"],
                     "message": "A page's hooks import other hooks with ./ and their own page with @/app/<page>/, never another page."
                   },
                   {
@@ -202,7 +304,7 @@
       }
     },
     {
-      "includes": ["**/app/session/\\[id\\]/hooks/**"],
+      "includes": ["**/app/(lab)/session/\\[id\\]/hooks/**"],
       "linter": {
         "rules": {
           "style": {
@@ -211,7 +313,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@/app/**", "./*/**", "!@/app/session/\\[id\\]/*"],
+                    "group": ["@/app/**", "./*/**", "!@/app/(lab)/session/\\[id\\]/*"],
                     "message": "A page's hooks import other hooks with ./ and their own page with @/app/<page>/, never another page."
                   },
                   {
@@ -221,6 +323,16 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/lib/api/callApi.ts", "**/lib/socket/sessionSocket.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": "off"
           }
         }
       }

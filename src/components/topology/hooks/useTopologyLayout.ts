@@ -1,21 +1,22 @@
 import type { ElkNode } from "elkjs/lib/elk-api";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Layout, TopologyLayout } from "@/components/topology/types";
-import { computeLayout, layoutGraph } from "@/components/topology/utils";
+import { layoutGraph, positionsOf } from "@/components/topology/utils";
+import { elkLayout } from "@/lib/layout/elkLayout";
 import type { Topology } from "@/state/topology/types";
 
 export function useTopologyLayout(topology: Topology): TopologyLayout {
-  const graph = useMemo(() => JSON.stringify(layoutGraph(topology)), [topology]);
+  const graph = JSON.stringify(layoutGraph(topology));
   const [layout, setLayout] = useState<Layout | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let current = true;
     const input: ElkNode = JSON.parse(graph);
-    computeLayout(input)
-      .then((positions) => {
+    elkLayout(input)
+      .then((result) => {
         if (current) {
-          setLayout(positions);
+          setLayout(positionsOf(result));
           setFailed(false);
         }
       })

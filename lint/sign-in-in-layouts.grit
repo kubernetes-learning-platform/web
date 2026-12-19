@@ -1,0 +1,7 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsImport() as $import where {
+  $import <: r"(?s).*components/account/(?:RequireSignIn|SignedIn)[\"'].*",
+  register_diagnostic(span=$import, message="Pages don't check the sign-in themselves. Put the page under (signed-in) or (lab), whose layout does, behind the cookie check in proxy.ts.")
+}

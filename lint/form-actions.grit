@@ -1,0 +1,7 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsxAttribute(name=$name) as $attribute where {
+  $name <: r"^onSubmit$",
+  register_diagnostic(span=$attribute, message="Give the form an action from useActionState instead of onSubmit.")
+}
