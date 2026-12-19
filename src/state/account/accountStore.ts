@@ -33,6 +33,13 @@ export const useAccountStore = create<AccountStore>()((set, get) => ({
     return checking;
   },
 
+  recheck: async () => {
+    const me = await callApi("GET", "/auth/me", UserSchema);
+    if (me.status === 401) {
+      set({ account: { status: "signedOut" } });
+    }
+  },
+
   signIn: async (displayName) => {
     const result = await callApi("POST", "/auth/login", UserSchema, {
       body: body(LoginRequestSchema, { displayName }),
@@ -47,7 +54,7 @@ export const useAccountStore = create<AccountStore>()((set, get) => ({
 
   signOut: async () => {
     const result = await callApi("POST", "/auth/logout", null);
-    if (!result.ok) {
+    if (!result.ok && result.status !== 401) {
       return result.error;
     }
 

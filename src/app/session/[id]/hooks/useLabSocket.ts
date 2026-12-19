@@ -9,6 +9,7 @@ import { useTopologyStore } from "@/state/topology/topologyStore";
 
 export function useLabSocket(sessionId: string, enabled: boolean): LabSocket {
   const signedOut = useAccountStore((store) => store.signedOut);
+  const recheck = useAccountStore((store) => store.recheck);
   const socketRef = useRef<SessionSocket | null>(null);
 
   useEffect(() => {
@@ -20,7 +21,10 @@ export function useLabSocket(sessionId: string, enabled: boolean): LabSocket {
     const socket = openSessionSocket(sessionId, {
       onOpen: () => useSessionStore.getState().opened(),
       onMessage: (message) => useSessionStore.getState().receive(message),
-      onRetry: (attempt) => useSessionStore.getState().retrying(attempt),
+      onRetry: (attempt) => {
+        useSessionStore.getState().retrying(attempt);
+        void recheck();
+      },
       onStop: (code) => {
         useSessionStore.getState().stopped(code);
         if (code === notAllowedClose) {
@@ -43,7 +47,7 @@ export function useLabSocket(sessionId: string, enabled: boolean): LabSocket {
       socketRef.current = null;
       useSessionStore.getState().reset();
     };
-  }, [sessionId, enabled, signedOut]);
+  }, [sessionId, enabled, signedOut, recheck]);
 
   const retryNow = useCallback(() => socketRef.current?.retryNow(), []);
   return { retryNow };

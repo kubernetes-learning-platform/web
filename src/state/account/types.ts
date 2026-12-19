@@ -11,6 +11,7 @@ export type Account =
 export type AccountStore = {
   account: Account;
   check: () => Promise<void>;
+  recheck: () => Promise<void>;
   signIn: (displayName: string) => Promise<ApiError | null>;
   signOut: () => Promise<ApiError | null>;
   signedOut: () => void;
