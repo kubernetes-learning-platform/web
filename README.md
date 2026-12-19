@@ -104,7 +104,7 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 
 ### Session socket
 
-`lib/socket/sessionSocket.ts` opens `/ws/sessions/{id}` on the page's own origin: `openSessionSocket(id, events)` returns `send`, `retryNow`, `reopen` and `close`. Frames are binary: it decodes each one as a `ServerMessage` with protobuf-es and skips one it can't read, and `send` encodes a `ClientMessage`. When the socket closes with any other code than 1000 (ended), 1003, 1008 (not signed in, or not yours) or 1009, it opens a new one after a wait that starts at about half a second and doubles up to 15 seconds, with jitter, so a restarted api doesn't get every browser back at once. `retryNow` skips the wait, `reopen` swaps the open socket for a new one at once, and `close` stops for good.
+`lib/socket/sessionSocket.ts` opens `/ws/sessions/{id}` on the page's own origin: `openSessionSocket(id, events)` returns `send`, `retryNow`, `reopen` and `close`. Frames are binary: it decodes each one as a `ServerMessage` with protobuf-es and skips one it can't read, and `send` encodes a `ClientMessage`. When the socket closes with any other code than 1000 (ended), 1003, 1008 (not your session) or 1009, it opens a new one after a wait that starts at about half a second and doubles up to 15 seconds, with jitter, so a restarted api doesn't get every browser back at once. `retryNow` skips the wait, `reopen` swaps the open socket for a new one at once, and `close` stops for good.
 
 `state/session/sessionStore.ts` keeps what the socket said: the session's `SessionStatus`, the last `seq` it applied, and the connection (`connecting`, `open`, `retrying` with its attempt and when the link was lost, or `stopped` with the close code). `receive(message)` ignores a message whose `seq` isn't above the last one, because a new socket replays the latest snapshot and everything after it, and passes `TopologySnapshot` and `TopologyDiff` to the topology store. Messages with `seq` 0 are for one socket only, such as the first status, and always apply.
 
@@ -116,7 +116,8 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 - **The toolbar** has the way back, the session's name, its status and, while it's live, the running time. Queued shows the place in line, and reconnecting shows the attempt.
 - **The middle** shows one message per state: queued, starting, ended, failed, or a session that didn't open. While the session is live it shows the [topology canvas](#topology-canvas).
 - **Reconnecting**, whether the page's own socket dropped or api reports `SessionStatus{reconnecting}`, keeps the last state, dimmed, with a notice over it: *Reconnecting. Showing the last state received at 14:02:11*. When the page's own socket dropped, the notice has **Retry now**.
-- **If the socket stops for good** while the session is still active, such as when api refuses a frame, the page says it lost its connection and asks you to reload. 1008 means the sign-in expired, so the page goes to `/login`.
+- **If the socket stops for good** while the session is still active, such as when api refuses a frame, the page says it lost its connection and asks you to reload. 1008 means the session isn't yours, so the page goes to `/login`.
+- **If the sign-in ended meanwhile,** api refuses the new socket with 401, which a browser can't tell from a dropped connection. So on every retry the page also asks `GET /api/auth/me`, and a 401 there sends it to `/login`.
 - **Leaving the page** closes the socket with 1000 and empties both stores.
 
 ### Topology canvas
