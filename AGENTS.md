@@ -8,7 +8,7 @@ The Next.js (App Router) frontend of kubernetes-learning-platform, a live Kubern
 
 | Route | Screen |
 |---|---|
-| `/login` | Sign in with a name (name only for now) |
+| `/login` | Sign in with GitHub or Google, or with a name in local development |
 | `/` | Scenario list with progress, blank cluster start, resume the active session |
 | `/session/[id]` | The lab: topology canvas, terminal, scenario panel, helper chat, config inspector |
 | `/session/[id]/replay` | The same lab, fed from the event log instead of the socket |
@@ -16,7 +16,7 @@ The Next.js (App Router) frontend of kubernetes-learning-platform, a live Kubern
 Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs for the canvas, xterm.js for the terminal, Monaco for the inspector, Zustand for state, protobuf-es for messages, Biome for lint and format. MUI for components and theming, with `@mui/material-nextjs`. No Tailwind.
 
 - **Owners:** Angela and Matea, who split `api` and `web` by feature.
-- **Status:** in progress. The scaffold (web#1), the MUI shell with the REST client (web#5), sign-in with the home screen (web#6), and the topology reducer and store (web#7) are in; the lab page and the canvas are not. There are no tests yet.
+- **Status:** in progress. The scaffold (web#1), the MUI shell with the REST client (web#5), sign-in with the home screen (web#6), the topology reducer and store (web#7), the socket client with the lab page (web#8), the topology canvas (web#9), and sign-in with GitHub and Google (web#19) are in. The terminal, scenario panel, helper chat, inspector and replay are not. There are no tests yet.
 - **Design docs:** `README.md` here, and ARCHITECTURE §4.4 and FEATURES in the `docs` repo. Where they disagree, the `docs` repo wins.
 - **Visual design:** [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the `docs` repo, taken from the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. Read it before you write or change any screen. See [Visual design](#visual-design).
 

@@ -31,8 +31,8 @@ The main screen is the lab at `/session/[id]`:
 
 1. `lib/socket/` maintains the WebSocket to `api` and decodes each binary Protobuf message.
 2. Cluster messages update the **topology** store, which starts from a full snapshot and applies numbered diffs in order.
-3. View messages from the helper update the **view** store, which controls the camera, highlights and annotations.
-4. The canvas renders the topology store through the view store.
+3. View messages from the helper update the **view** store (planned), which controls the camera, highlights and annotations.
+4. The canvas draws the topology store, and later does so through the view store.
 
 As a result, elements on the canvas originate only from actual cluster state, and the helper can only direct attention to them. Replay uses the same stores and rendering code, with the saved event log as the message source.
 
@@ -45,7 +45,7 @@ As a result, elements on the canvas originate only from actual cluster state, an
 | `/login` | Sign in with GitHub or Google, or with a name in local development |
 | `/` | Scenario list with your progress, blank cluster start, resume the active session |
 | `/session/[id]` | The lab: topology canvas, terminal, scenario panel, helper chat, config inspector |
-| `/session/[id]/replay` | The same lab, fed from the event log instead of the socket |
+| `/session/[id]/replay` | Planned: the same lab, fed from the event log instead of the socket |
 
 ### Screens so far
 
@@ -76,8 +76,8 @@ Replay runs the exact same reducers. It's just a different message source.
 |---|---|
 | `lib/socket/` | WebSocket client: protobuf-es encode/decode, reconnect with backoff, `reopen` for a fresh snapshot |
 | `lib/api/` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error` |
-| `state/` | Zustand stores: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`), `viewReducer` (intents → camera), scenario, chat, helper state |
-| `components/` | `TopologyCanvas` (React Flow + elkjs: node lanes, pod and resource cards, edges), `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
+| `state/` | Zustand stores: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`), `accountStore` (who is signed in). Planned: `viewReducer` (intents → camera), scenario, chat and helper state |
+| `components/` | `TopologyCanvas` (React Flow + elkjs: node lanes, pod and resource cards, edges), and the small parts pages share: header, notices, buttons, status. Planned: `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
 
 ### REST client
 
@@ -147,7 +147,7 @@ web/
 │   │   ├── not-found.tsx
 │   │   ├── (home)/
 │   │   ├── login/
-│   │   └── session/[id]/    # the lab, and replay/
+│   │   └── session/[id]/    # the lab; planned: replay/
 │   ├── components/          # what more than one page uses
 │   │   ├── account/         # RequireSignIn, the account menu
 │   │   ├── button/          # WaitingButton: the label becomes a spinner
@@ -157,13 +157,13 @@ web/
 │   │   ├── page/            # CenteredPage, WidePage, Loading
 │   │   ├── status/          # status shapes, session status, running time
 │   │   ├── topology/        # the canvas: node lanes, pod and resource cards, edges, elkjs layout
-│   │   ├── chat/            # chat panel, question card
-│   │   ├── terminal/        # xterm.js
-│   │   ├── inspector/       # Monaco
-│   │   ├── timeline/
-│   │   └── scenario/        # scenario panel
+│   │   ├── chat/            # planned: chat panel, question card
+│   │   ├── terminal/        # planned: xterm.js
+│   │   ├── inspector/       # planned: Monaco
+│   │   ├── timeline/        # planned
+│   │   └── scenario/        # planned: scenario panel
 │   ├── lib/                 # api/ (REST client), session/ (phases), socket/, constants.ts
-│   ├── state/               # account/, session/, topology/; later the scenario store, view reducer
+│   ├── state/               # account/, session/, topology/; planned: the scenario store, view reducer
 │   ├── theme/               # design tokens (constants.ts) and the MUI theme
 │   └── biome.json           # this repo's own lint rules
 ├── lint/                    # Biome plugins for those rules
