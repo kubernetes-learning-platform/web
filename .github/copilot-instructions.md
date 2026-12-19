@@ -9,7 +9,7 @@ This repo is the Next.js (App Router) frontend of kubernetes-learning-platform, 
 - **Sandbox link drops.** On `SessionStatus{reconnecting}`, or when the page's own socket is reconnecting, show it and hold the canvas on its last state; the next `TopologySnapshot` replaces it. Don't clear the graph or fake a state in between.
 - **Socket.** Only `openSessionSocket` in `lib/socket/sessionSocket.ts` opens `/ws`, and messages reach the stores only through `sessionStore`'s `receive`, which skips any `seq` that isn't above the last applied one (`seq` 0 always applies). Flag a gap handled with `Resync{afterSeq}` (api replays only stored messages, never a new snapshot) or without forgetting the last `seq`, retries without backoff, retries after 1000, 1003, 1008 or 1009, or a lab effect that doesn't close the socket on unmount.
 - **Canvas layout.** elkjs runs only when `layoutGraph(topology)` changes, and that graph holds no statuses, phases or counts. Flag anything that puts them in it, reruns the layout on every diff, or feeds elkjs entities in map order or sorted with `localeCompare`: two tabs on one session must draw the same picture.
-- **Replay uses the same reducers.** Replay is just a different message source (the events endpoint instead of the socket). Flag replay-only rendering paths.
+- **Replay uses the same reducers.** Only the message source differs (the events endpoint instead of the socket). Flag replay-only rendering paths.
 - **The learner drives.** The terminal and the editable inspector (`ApplyManifest`) are writable by default, and read-only with a Stop button only during `HelperState{acting}`. Everything except the chat must work with no LLM.
 - **Helper questions.** `AgentQuestion` shows the helper's own options plus free text, and doesn't block the terminal.
 - **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
@@ -24,6 +24,7 @@ This repo is the Next.js (App Router) frontend of kubernetes-learning-platform, 
 - **Data.** Pages that talk to `api` are client components. Flag server components or route handlers that call `api`.
 - **React.** Effects clean up their sockets, terminals and subscriptions, and large lists and graphs avoid needless re-renders.
 - **Accessibility.** Interactive elements are reachable by keyboard and have labels.
+- **React and Next.js standards.** `AGENTS.md` has them as do and don't tables. Flag a lab panel without an error boundary of its own, an effect that works out a value from props or state, a read without an abort signal, a pending flag in `useState`, `100vh`, and a redirect target checked by its first characters. `fix-soon.md` lists the code that doesn't follow them yet; don't report those places again.
 
 ## Project-wide rules
 - PR titles are Conventional Commits (`feat: short description`), one line, at most 72 characters, no trailing period.
