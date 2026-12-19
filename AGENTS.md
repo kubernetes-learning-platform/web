@@ -36,7 +36,6 @@ web/
 │   └── biome.json      # this repo's own lint rules: the structure below
 ├── lint/               # the Biome plugins those rules use
 ├── tests/              # Vitest: unit/ in Node, browser/ in jsdom, lint/ checks every lint rule against good and bad code
-├── fix-soon.md         # what is left of the 2026-12-19 audit, in order; a fix's PR deletes its row
 ├── next.config.ts      # standalone output, Cache Components, Partial Prefetching, React Compiler, agentRules: false
 ├── package.json        # npm; @biomejs/biome pinned to the $schema version, contracts pinned exactly
 ├── .npmrc              # the @kubernetes-learning-platform scope from GitHub Packages
@@ -131,7 +130,7 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 
 ## React and Next.js standards
 
-Rules for every page, component and hook. They come from an audit of this repo on 2026-12-19 and add to the [code rules](#code-rules) above. **Lint** marks the ones Biome or a test enforces. The code in brackets is a finding in [fix-soon.md](fix-soon.md): the rule holds for new code, and the places listed there don't follow it yet.
+Rules for every page, component and hook. They come from an audit of this repo on 2026-12-19 and add to the [code rules](#code-rules) above. **Lint** marks the ones Biome or a test enforces. A number in brackets is a finding that isn't fixed yet: the rule holds for new code, and some existing code doesn't follow it. The list of those places is `../fix-soon.md`, in Filip's workspace folder above the repos and not in git. The PR that makes a fix takes its number out of this section.
 
 ### Pages, layouts and errors
 

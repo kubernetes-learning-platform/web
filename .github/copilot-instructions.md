@@ -24,7 +24,7 @@ This repo is the Next.js (App Router) frontend of kubernetes-learning-platform, 
 - **Data.** Pages that talk to `api` are client components. Flag server components or route handlers that call `api`.
 - **React.** Effects clean up their sockets, terminals and subscriptions, and large lists and graphs avoid needless re-renders.
 - **Accessibility.** Interactive elements are reachable by keyboard and have labels.
-- **React and Next.js standards.** `AGENTS.md` has them as do and don't tables, and marks the ones lint checks; don't report those. Flag an effect that works out a value from props or state, a spinner or notice that survives leaving the page, and a new convention that a plugin in `lint/` could check but doesn't. `fix-soon.md` lists code that doesn't follow them yet; don't report those places again.
+- **React and Next.js standards.** `AGENTS.md` has them as do and don't tables, and marks the ones lint checks; don't report those. Flag an effect that works out a value from props or state, a spinner or notice that survives leaving the page, and a new convention that a plugin in `lint/` could check but doesn't. A rule with a number in brackets, such as (N4), is one that existing code doesn't follow yet; report it only in new code.
 
 ## Project-wide rules
 - PR titles are Conventional Commits (`feat: short description`), one line, at most 72 characters, no trailing period.
