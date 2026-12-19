@@ -1,0 +1,11 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsxOpeningElement(name=$name, attributes=$attributes),
+  JsxSelfClosingElement(name=$name, attributes=$attributes)
+} where {
+  $name <: r"^(?:Button|IconButton)$",
+  $attributes <: contains JsxAttribute(name=r"^loading$") as $loading,
+  register_diagnostic(span=$loading, message="Use WaitingButton. Its label turns into the spinner, and it keeps its size and color.")
+}

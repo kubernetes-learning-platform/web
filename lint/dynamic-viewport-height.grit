@@ -1,0 +1,11 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsStringLiteralExpression() as $literal,
+  JsTemplateChunkElement() as $literal,
+  JsxString() as $literal
+} where {
+  $literal <: r"(?s).*[0-9]vh\b.*",
+  register_diagnostic(span=$literal, message="Use dvh. 100vh is taller than the visible area on a phone.")
+}

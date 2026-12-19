@@ -1,0 +1,10 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsObjectBindingPatternShorthandProperty() as $reset where { $reset <: r"^reset$" },
+  JsObjectBindingPatternProperty(member=$member) as $reset where { $member <: r"^reset$" },
+  JsStaticMemberExpression(member=$member) as $reset where { $member <: r"^reset$" }
+} where {
+  register_diagnostic(span=$reset, message="Use retry. reset renders again without loading again.")
+}

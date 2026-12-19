@@ -1,0 +1,11 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsxSelfClosingElement(name=$name) as $panel,
+  JsxOpeningElement(name=$name) as $panel
+} where {
+  $name <: r"^(?:TopologyCanvas|Terminal|ConfigInspector|ChatPanel|ScenarioPanel|Timeline)$",
+  $panel <: not within JsxElement(opening_element=JsxOpeningElement(name=r"^PanelBoundary$")),
+  register_diagnostic(span=$panel, message="Put each lab panel in its own <PanelBoundary>, so that one crash can't take down the others.")
+}

@@ -1,0 +1,8 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsCallExpression(callee=JsStaticMemberExpression(member=r"^get$"), arguments=$arguments) as $read where {
+  $arguments <: r"(?s)^\(\s*[\"']next[\"']\s*\)$",
+  $read <: not within JsCallExpression(callee=r"^safeNext$"),
+  register_diagnostic(span=$read, message="Pass a redirect target from the URL through safeNext, so a link can't send the learner to another site.")
+}

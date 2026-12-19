@@ -1,0 +1,46 @@
+engine biome(1.0)
+language json
+
+JsonMember(name=$name, value=$value) as $member where {
+  or {
+    and {
+      $name <: r"^\"target\"$",
+      $value <: not r"^\"ES2022\"$",
+      register_diagnostic(span=$member, message="Target ES2022.")
+    },
+    and {
+      $name <: r"^\"(?:strict|noUncheckedIndexedAccess|noFallthroughCasesInSwitch)\"$",
+      $value <: not r"^true$",
+      register_diagnostic(span=$member, message="Keep this strict check on.")
+    },
+    and {
+      $name <: r"^\"allowJs\"$",
+      $value <: not r"^false$",
+      register_diagnostic(span=$member, message="The app has no JavaScript. Keep allowJs off.")
+    },
+    and {
+      $name <: r"^\"compilerOptions\"$",
+      $value <: not contains JsonMemberName() as $key where { $key <: r"^\"target\"$" },
+      register_diagnostic(span=$name, message="Set target to ES2022.")
+    },
+    and {
+      $name <: r"^\"compilerOptions\"$",
+      $value <: not contains JsonMemberName() as $key where { $key <: r"^\"strict\"$" },
+      register_diagnostic(span=$name, message="Turn on strict.")
+    },
+    and {
+      $name <: r"^\"compilerOptions\"$",
+      $value <: not contains JsonMemberName() as $key where {
+        $key <: r"^\"noUncheckedIndexedAccess\"$"
+      },
+      register_diagnostic(span=$name, message="Turn on noUncheckedIndexedAccess.")
+    },
+    and {
+      $name <: r"^\"compilerOptions\"$",
+      $value <: not contains JsonMemberName() as $key where {
+        $key <: r"^\"noFallthroughCasesInSwitch\"$"
+      },
+      register_diagnostic(span=$name, message="Turn on noFallthroughCasesInSwitch.")
+    }
+  }
+}

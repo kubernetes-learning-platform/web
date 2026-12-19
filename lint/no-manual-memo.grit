@@ -1,0 +1,11 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsShorthandNamedImportSpecifier() as $name,
+  JsNamedImportSpecifier(name=$name)
+} where {
+  $name <: r"^(?:useMemo|useCallback)$",
+  $name <: within JsImport(),
+  register_diagnostic(span=$name, message="The React Compiler memoizes components and hooks. Write the value or the function as it is.")
+}

@@ -1,0 +1,5 @@
+{
+  "files": { "includes": ["tsconfig.json"] },
+  "plugins": ["./strict-tsconfig.grit"],
+  "linter": { "rules": { "preset": "none" } }
+}

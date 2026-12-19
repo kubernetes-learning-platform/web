@@ -1,0 +1,8 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+JsVariableDeclarator(id=$id, initializer=$value) as $state where {
+  $id <: r"(?s)^\[\s*(?:is)?(?:[Pp]ending|[Ll]oading|[Ww]aiting|[Ss]ubmitting|[Ss]aving|[Ss]tarting|[Ee]nding|[Rr]eloading)\b.*",
+  $value <: r"(?s)^=\s*useState\b.*",
+  register_diagnostic(span=$state, message="Don't keep a pending flag by hand. Read it from useMutation, useTransition, useActionState or useFormStatus.")
+}
