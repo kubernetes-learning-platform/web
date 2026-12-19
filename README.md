@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the lab page follows a session over the socket and draws its cluster on the topology canvas; the terminal and panels are still to come, and there are no tests yet.
+**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the lab page follows a session over the socket and draws its cluster on the topology canvas; the terminal and panels are still to come.
 
 ---
 
@@ -49,12 +49,13 @@ So everything on the canvas comes from the real cluster, and the helper can only
 
 ### Screens so far
 
-- **Signing in.** `/login` asks `GET /api/auth/methods` which ways this server offers. GitHub and Google are links to `/api/auth/login/<provider>?next=…`, which load in full, because api sends the browser on to the provider. api brings it back to `next`, or to `/login?error=not_allowed` or `?error=failed`, and the page says what happened above the buttons. In local development the page takes a name instead, which is the account, so the same name signs back into the same sessions; api trims it and refuses an empty one or one over 40 characters, and the form shows api's message. A page that needs an account wraps its content in `RequireSignIn`. When `GET /api/auth/me` says 401, it sends you to `/login?next=<path>`, and signing in brings you back there. `next` must be a path on this site.
+- **Signing in.** `/login` asks `GET /api/auth/methods` which ways this server offers. GitHub and Google are links to `/api/auth/login/<provider>?next=…`, which load in full, because api sends the browser on to the provider. api brings it back to `next`, or to `/login?error=not_allowed` or `?error=failed`, and the page says what happened above the buttons. In local development the page takes a name instead, which is the account, so the same name signs back into the same sessions; api trims it and refuses an empty one or one over 40 characters, and the form shows api's message. Without the sign-in cookie, `proxy.ts` sends you to `/login?next=<path>` before any page renders, and signing in brings you back there. With a cookie, the page still asks `GET /api/auth/me`, and a 401 sends you to the same place. `next` must lead to a page on this site.
+- **When something fails.** Data that doesn't load shows api's message with **Try again**. A page that crashes shows an error screen with **Try again** and **Back to home**, and a lab panel that crashes leaves the rest of the lab running.
 - **Header.** On sign-in and home: the app's name, which links home, and, once signed in, your name and **Sign out**. The lab has a toolbar of its own.
 - **Home** (`/`). With no active session, it offers **Start a blank cluster**, which opens `/session/[id]`. With an active session (queued, starting, live or reconnecting), it shows its status and how long it has run, with **Resume** and **End session**, which asks first. If another tab started a session in the meantime, starting gets 409 from `api`, and home shows that session with Resume instead. The scenario list comes with the scenarios.
 - **The lab** (`/session/[id]`). See [Lab page](#lab-page).
 
-The signed-in account lives in `state/account/accountStore.ts` (Zustand), filled only in the browser. A call that gets 401 marks the account signed out, which sends the page to `/login`.
+The signed-in account is a query in `state/account/queries.ts`, filled only in the browser. Any call that gets 401 marks the account signed out, which sends the page to `/login`.
 
 ## UI principles
 
@@ -66,7 +67,7 @@ Replay will run the same reducers. Only the message source differs.
 
 **When the helper asks a question.** `AgentQuestion` shows a question card with the options the helper wrote and a free-text box. It sends `AgentAnswer`, and a normal chat message counts as the answer too. Your terminal stays usable while it waits.
 
-**While a session is queued.** `SessionStatus{queued, position}` shows your place in line until the sandbox is ready.
+**While a session is queued.** `SessionStatus{queued, position}` shows your place in the queue until the sandbox is ready.
 
 **When the sandbox link drops.** The link between `api` and `envmgr` drops when `envmgr` restarts. If `api` sends `SessionStatus{reconnecting}`, show a banner and keep the canvas on its last state. The next `TopologySnapshot` replaces it once the link is back.
 
@@ -75,21 +76,24 @@ Replay will run the same reducers. Only the message source differs.
 | Module | Role |
 |---|---|
 | `lib/socket/` | WebSocket client: protobuf-es encode/decode, reconnect with backoff, `reopen` for a fresh snapshot |
-| `lib/api/` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error` |
-| `state/` | Zustand stores: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`), `accountStore` (who is signed in). Planned: `viewReducer` (intents → camera), scenario, chat and helper state |
+| `lib/api/` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error`; `request` does the same for queries, and throws the error |
+| `lib/layout/` | `elkLayout`: elkjs in a worker of its own |
+| `state/` | TanStack queries for what api answers: the account and the sessions, with one query client. Zustand stores for the live session: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`). Planned: `viewReducer` (intents → camera), scenario, chat and helper state |
 | `components/` | `TopologyCanvas` (React Flow + elkjs: node lanes, pod and resource cards, edges), and the small parts pages share: header, notices, buttons, status. Planned: `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
 
 ### REST client
 
-`lib/api/callApi.ts` is the only way to call `api`'s REST endpoints. It calls same-origin `/api`, so the sign-in cookie goes along, and reads and writes proto3 JSON with protobuf-es as the contracts types. It doesn't throw: every call returns `{ ok: true, value }` or `{ ok: false, status, error }`, where `error` is api's `Error` body. When there is no body, such as when the proxy answers because api is down, `error` is made from the status, and status 0 means api couldn't be reached. Fields from a newer api are ignored. Only aborting through the signal rejects.
+`lib/api/callApi.ts` is the only way to call `api`'s REST endpoints. It calls same-origin `/api`, so the sign-in cookie goes along, and reads and writes proto3 JSON with protobuf-es as the contracts types. It doesn't throw: every call returns `{ ok: true, value }` or `{ ok: false, status, error }`, where `error` is api's `Error` body. When there is no body, such as when the proxy answers because api is down, `error` is made from the status, and status 0 means api couldn't be reached or took longer than 10 seconds. Fields from a newer api are ignored. Only aborting through the signal rejects.
 
 ```ts
-const me = await callApi("GET", "/auth/me", UserSchema);
+const me = await callApi("GET", "/auth/me", UserSchema, { signal });
 const user = await callApi("POST", "/auth/login", UserSchema, {
   body: body(LoginRequestSchema, { displayName }),
 });
 const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 ```
+
+Screens don't call it themselves. They read a query with `useSuspenseQuery`, inside a `DataBoundary` that shows the loading and error states, and change things with `useMutation`. Both use `request`, which throws what `callApi` returns as a failure. So the same data is loaded once for a whole page, a slow old reply never replaces a newer one, and a page refreshes when you come back to its tab.
 
 ### Topology state
 
@@ -113,9 +117,9 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 `/session/[id]` loads the session once with `GET /api/sessions/{id}`. If it's still active, `useLabSocket` opens the socket, and from then on everything comes from it; nothing polls.
 
 - **After a reconnect** the new socket replays the latest snapshot and everything after it, and the page skips what it already has by `seq`. When the topology reducer finds a gap, the page forgets its last `seq` and reopens the socket, so the next snapshot replaces the graph; until then the canvas keeps its last state.
-- **The toolbar** has the way back, the session's name, its status and, while it's live, the running time. Queued shows the place in line, and reconnecting shows the attempt.
+- **The toolbar** has the way back, the session's name, its status and, while it's live, the running time. Queued shows the place in the queue, and reconnecting shows the attempt.
 - **The middle** shows one message per state: queued, starting, ended, failed, or a session that didn't open. While the session is live it shows the [topology canvas](#topology-canvas).
-- **Reconnecting**, whether the page's own socket dropped or api reports `SessionStatus{reconnecting}`, keeps the last state, dimmed, with a notice over it: *Reconnecting. Showing the last state received at 14:02:11*. When the page's own socket dropped, the notice has **Retry now**.
+- **Reconnecting**, whether the page's own socket dropped or api reports `SessionStatus{reconnecting}`, keeps the last state, dimmed, with a notice over it: *Connection lost. Reconnecting… Showing the cluster as of 14:02:11*. When the page's own socket dropped, the notice has **Retry now**.
 - **If the socket stops for good** while the session is still active, such as when api refuses a frame, the page says it lost its connection and asks you to reload. 1008 means the session isn't yours, so the page goes to `/login`.
 - **If the sign-in ended meanwhile,** api refuses the new socket with 401, which a browser can't tell from a dropped connection. So on every retry the page also asks `GET /api/auth/me`, and a 401 there sends it to `/login`.
 - **Leaving the page** closes the socket with 1000 and empties both stores.
@@ -131,7 +135,8 @@ const out = await callApi("POST", "/auth/logout", null); // null: no reply body
 - **Layout.** elkjs stacks the graph in rows from the top: ingresses and routes, Services, nodes, ReplicaSets and other controllers, then Deployments and CronJobs. It runs again only when the graph's shape changes, so a diff that only changes a status, a phase or a count redraws the cards in place. A pod that has no node yet waits in a row above the lanes on the right, outside the layout, so pods coming and going don't move the lanes. Everything is sorted by name first, so the same graph always gets the same layout.
 - **Reconnecting** dims the diagram under the notice until the socket is back.
 - **Moving around.** The diagram fits the window with a 32 px margin, at most at 100%. It fits again when the window changes size, and when the cluster grows past the edges, until you pan or zoom yourself; from then on it stays where you put it. You can zoom from 25% to 150%. Nothing on it can be dragged or selected yet.
-- **If elkjs fails**, the canvas says so instead of loading forever: *The diagram couldn't be drawn* when there's nothing to show yet, or, over the last diagram, *The diagram couldn't be updated, so it may be out of date*. Both ask you to reload, and the error goes to the console.
+- **With the keyboard,** Tab moves from card to card, and a screen reader reads each one's kind, name and state. It also hears which nodes, pods or other resources need attention when that changes.
+- **If elkjs fails**, the canvas says so instead of loading forever: *The diagram couldn’t be drawn* when there's nothing to show yet, or, over the last diagram, *The diagram couldn’t be updated, so it may be out of date*. Both ask you to reload, and the error goes to the console.
 
 ## Design
 
@@ -143,18 +148,22 @@ Every screen follows the [Kubernetes lab interface](https://claude.ai/artifact/L
 web/
 ├── src/
 │   ├── app/                 # one folder per page, with everything only that page uses
-│   │   ├── layout.tsx       # MUI providers, the theme, the font
-│   │   ├── not-found.tsx
-│   │   ├── (home)/
-│   │   ├── login/
-│   │   └── session/[id]/    # the lab; planned: replay/
+│   │   ├── layout.tsx       # MUI and query providers, the theme, the font
+│   │   ├── error.tsx, global-error.tsx, not-found.tsx
+│   │   ├── (site)/          # the pages with the header
+│   │   │   ├── login/
+│   │   │   └── (signed-in)/(home)/
+│   │   └── (lab)/session/[id]/   # the lab; planned: replay/
 │   ├── components/          # what more than one page uses
 │   │   ├── account/         # RequireSignIn, the account menu
 │   │   ├── button/          # WaitingButton: the label becomes a spinner
+│   │   ├── data/            # DataBoundary: loading and failed data
+│   │   ├── error/           # the error screen, PanelBoundary
 │   │   ├── header/          # TopBar, AppHeader
 │   │   ├── icon/
 │   │   ├── notice/          # messages, with a status shape
-│   │   ├── page/            # CenteredPage, WidePage, Loading
+│   │   ├── page/            # SiteFrame, CenteredPage, WidePage, Loading
+│   │   ├── providers/       # the query provider
 │   │   ├── status/          # status shapes, session status, running time
 │   │   ├── topology/        # the canvas: node lanes, pod and resource cards, edges, elkjs layout
 │   │   ├── chat/            # planned: chat panel, question card
@@ -162,12 +171,14 @@ web/
 │   │   ├── inspector/       # planned: Monaco
 │   │   ├── timeline/        # planned
 │   │   └── scenario/        # planned: scenario panel
-│   ├── lib/                 # api/ (REST client), session/ (phases), socket/, constants.ts
-│   ├── state/               # account/, session/, topology/; planned: the scenario store, view reducer
+│   ├── lib/                 # account/, api/ (REST client), layout/ (elkjs), session/ (phases), socket/, constants.ts
+│   ├── proxy.ts             # the first sign-in check
+│   ├── state/               # account/, query/, session/, topology/; planned: the scenario store, view reducer
 │   ├── theme/               # design tokens (constants.ts) and the MUI theme
 │   └── biome.json           # this repo's own lint rules
 ├── lint/                    # Biome plugins for those rules
-├── next.config.ts           # standalone output, Cache Components, Partial Prefetching, no agent rules
+├── tests/                   # Vitest: unit, browser and lint tests
+├── next.config.ts           # standalone output, Cache Components, Partial Prefetching, React Compiler, no agent rules
 ├── .npmrc                   # the @kubernetes-learning-platform scope from GitHub Packages
 ├── compose.yaml             # local dev only: includes platform's dev Compose (Postgres, RabbitMQ, Caddy)
 ├── Dockerfile               # Next.js standalone server on node:24-alpine, port 3000
@@ -205,7 +216,7 @@ Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)), then run `npm ci`
 - **The app:** `npm run dev` serves it on `http://localhost:3000`. Open it through Caddy on `http://localhost:8080`, so `/api` and `/ws` reach api on the same origin.
 - **Caddy, Postgres and RabbitMQ:** `docker compose up -d --wait` in this repo starts them, and `docker compose down` stops them. `compose.yaml` includes `platform`'s dev Compose, so clone `platform` next to this repo. It's the same stack `api` starts.
 - **The sandbox:** you don't need a real one. Run api with the **fake sandbox**, which drives the socket with a scripted cluster, so you can build the canvas, scenario panel, chat and terminal before any real sandbox exists.
-- **Checks:** `npm run lint`, `npm run build` and `npm run typecheck` run the same checks as CI. The `docker build` command under [Packages](#packages) builds the image. There are no tests yet.
+- **Checks:** `npm run lint`, `npm run build`, `npm run typecheck` and `npm test` run the same checks as CI. The `docker build` command under [Packages](#packages) builds the image.
 - **Styling:** MUI, no Tailwind. `@mui/material-nextjs`'s `AppRouterCacheProvider` and a `ThemeProvider` sit in the root layout, so the styles arrive with the server's HTML. The theme is in `src/theme/` and has one dark look, whatever the system setting.
 - **Font:** the system font on a Mac and Inter elsewhere, which `next/font` downloads at build time and serves from the app.
 
