@@ -167,7 +167,7 @@ web/
 ├── lint/                    # Biome plugins for those rules
 ├── next.config.ts           # standalone output, Cache Components, Partial Prefetching, no agent rules
 ├── .npmrc                   # the @kubernetes-learning-platform scope from GitHub Packages
-├── compose.yaml             # local dev only: includes platform's dev Compose (Postgres, Caddy)
+├── compose.yaml             # local dev only: includes platform's dev Compose (Postgres, RabbitMQ, Caddy)
 ├── Dockerfile               # Next.js standalone server on node:24-alpine, port 3000
 └── .github/workflows/       # ci.yml, images.yml, contracts-bump.yml, lint-sync.yml
 ```
@@ -198,7 +198,7 @@ The version is pinned exactly in `package.json`, without `^` or `~`, so the upda
 
 ## Local development
 
-Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)). `npm ci`, then `npm run dev` serves the app on `http://localhost:3000`. Open it through Caddy on `http://localhost:8080`, so `/api` and `/ws` reach api on the same origin: `docker compose up -d --wait` in this repo starts Caddy and Postgres. `compose.yaml` includes `platform`'s dev Compose, so clone `platform` next to this repo; it's the same stack `api` starts, and `docker compose down` stops it. `npm run lint`, `npm run build` and `npm run typecheck` run the same checks as CI, and the `docker build` command under [Packages](#packages) builds the image. Styling: MUI, with `@mui/material-nextjs`'s `AppRouterCacheProvider` and a `ThemeProvider` in the root layout, so the styles arrive with the server's HTML. The theme is in `src/theme/` and has one dark look, whatever the system setting. The font is the system font on a Mac and Inter elsewhere, which `next/font` downloads at build time and serves from the app. No Tailwind. There are no tests yet.
+Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)). `npm ci`, then `npm run dev` serves the app on `http://localhost:3000`. Open it through Caddy on `http://localhost:8080`, so `/api` and `/ws` reach api on the same origin: `docker compose up -d --wait` in this repo starts Caddy, Postgres and RabbitMQ. `compose.yaml` includes `platform`'s dev Compose, so clone `platform` next to this repo; it's the same stack `api` starts, and `docker compose down` stops it. `npm run lint`, `npm run build` and `npm run typecheck` run the same checks as CI, and the `docker build` command under [Packages](#packages) builds the image. Styling: MUI, with `@mui/material-nextjs`'s `AppRouterCacheProvider` and a `ThemeProvider` in the root layout, so the styles arrive with the server's HTML. The theme is in `src/theme/` and has one dark look, whatever the system setting. The font is the system font on a Mac and Inter elsewhere, which `next/font` downloads at build time and serves from the app. No Tailwind. There are no tests yet.
 
 No real sandbox needed. Run api with the **fake sandbox**. It drives the socket with a scripted cluster, so the canvas, scenario panel, chat and terminal can be built before any real sandbox exists.
 
