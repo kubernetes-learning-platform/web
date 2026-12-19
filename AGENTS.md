@@ -65,6 +65,7 @@ Every screen follows the Kubernetes lab interface design. [DESIGN.md](https://gi
 - **Blue belongs to the helper.** `palette.helper` is only for what the helper did, is doing or asks about. Never use blue for links, buttons, focus or status.
 - **A shape and a word carry every state.** Color only repeats what they say. Use `StatusGlyph` and `SessionStatus` from `components/status/`, and `Notice` for messages.
 - **Depth comes from tone.** Window, panel, raised, hover. No shadows, and borders only where the design has them.
+- **A button that waits is a `WaitingButton`** (`components/button/`), never MUI's `loading`: its label shrinks and blurs into a spinner in 180 ms, and the button keeps its size and color. That includes a link that leaves the page, such as the provider buttons: `useLeavingPage` clears the spinner when the browser's Back returns to the page, and ignores a click that opens a new tab.
 - **Use the theme.** Colors, type, radii and component styles come from `src/theme/`. If the design needs a value the theme doesn't have, add it there. A color value anywhere else fails CI.
 - **When the design doesn't cover something,** build it from what's there, and say so in the PR.
 
@@ -86,7 +87,7 @@ Every screen follows the Kubernetes lab interface design. [DESIGN.md](https://gi
 - **Hooks live in `hooks/`.** Each hook gets its own `use<Name>.ts` in the `hooks/` folder of the folder that uses it, such as `components/topology/hooks/useTopologyLayout.ts`. A folder's root holds only its components (or its store, reducer and selectors), plus `types.ts`, `constants.ts` and `utils.ts`, and a `hooks/` folder holds only hooks: its files export only named `use<Name>` functions. A hook's types, constants and helpers stay in the parent folder's `types.ts`, `constants.ts` and `utils.ts`. A Zustand store such as `useAccountStore` isn't a hook file; it stays in its store file.
 - **Create these files when a folder needs them,** not empty.
 - **Imports:** `./` for the same folder, `@/` for everything else, never `../`. No index files that re-export. So a component imports its hook with `./hooks/useName`, and a hook imports its parent folder with `@/`, such as `@/components/topology/utils`, and other hooks in its folder with `./`.
-- **A page's hooks** import their own page through `@/app/<page>/`, such as `@/app/(home)/types`. Biome can't tell which page a file belongs to, so `src/biome.json` has one override per page with a `hooks/` folder, now `(home)` and `session/[id]`, that allows only that page's files. When another page gets a `hooks/` folder, add its override next to them; until then its hooks fail lint with a message that says so.
+- **A page's hooks** import their own page through `@/app/<page>/`, such as `@/app/(home)/types`. Biome can't tell which page a file belongs to, so `src/biome.json` has one override per page with a `hooks/` folder, now `(home)`, `login` and `session/[id]`, that allows only that page's files. When another page gets a `hooks/` folder, add its override next to them; until then its hooks fail lint with a message that says so.
 
 Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the plugins in `lint/`. For hooks, `hooks-in-hooks-folders.grit` fails a `use<Name>` function in a `.ts` file outside `hooks/`, and `hooks-only.grit` fails anything else exported from a `hooks/` folder. Don't silence a rule with `biome-ignore`; move the code.
 
@@ -111,7 +112,7 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 - **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
 - **Types.** Use the generated types from `@kubernetes-learning-platform/contracts`. Never hand-write message types. `uint64` fields such as `seq` are `bigint`; write `BigInt(0)` rather than `0n`, because `tsconfig.json` targets ES2017. `toBinary` returns a `Uint8Array` over `ArrayBufferLike`, which `WebSocket.send` doesn't accept in TypeScript, so `encode` copies it into a new `Uint8Array`.
 - **REST.** Call `api` only through `callApi` in `lib/api/callApi.ts`, which reads and writes the contracts types and returns failures as api's `Error` instead of throwing. When a reply has no `Error` body, such as when the proxy answers because api is down, `callApi` makes one from the status with api's codes and wording. No other `fetch` to `/api`.
-- **Sign-in.** A page that needs an account wraps its content in `RequireSignIn`, which sends a signed-out browser to `/login?next=<path>`. Signing in follows `next` only when it's a path on this site, so a crafted link can't send the learner elsewhere. A call that gets 401 calls `signedOut()` on `accountStore`. Only the browser fills `accountStore`: the server renders every page with the account unknown, so nothing leaks between requests. Components that read the URL (`useSearchParams`, `useParams`) sit inside `Suspense` in their `page.tsx`, which Cache Components requires.
+- **Sign-in.** A page that needs an account wraps its content in `RequireSignIn`, which sends a signed-out browser to `/login?next=<path>`. Signing in follows `next` only when it's a path on this site, so a crafted link can't send the learner elsewhere. The login page shows what `GET /api/auth/methods` offers. A provider's button is a plain link, `component="a"`, never Next's `Link`, which would fetch `/api/auth/login/<provider>` in the background instead of loading it. `?error=` is looked up in `refusals`, and its text is never shown from the URL. A call that gets 401 calls `signedOut()` on `accountStore`. Only the browser fills `accountStore`: the server renders every page with the account unknown, so nothing leaks between requests. Components that read the URL (`useSearchParams`, `useParams`) sit inside `Suspense` in their `page.tsx`, which Cache Components requires.
 - **Styling.** MUI components, the `sx` prop and the theme. `AppRouterCacheProvider` in the root layout sends MUI's styles with the server-rendered HTML, so the first paint already looks right. Links and buttons with an `href` use Next's `Link`, set in the theme, so never pass `component={NextLink}`.
 - **Networking.** Only same-origin `/api` and `/ws`. No hardcoded hosts, no secrets in client code or `NEXT_PUBLIC_*` variables. The app is always served over HTTPS, so HTTPS-only browser APIs are fine.
 - **Data.** Pages that talk to `api` are client components, and the Next server never calls `api`.
@@ -144,3 +145,11 @@ When a change touches this repo's design, layout, commands or conventions, updat
 ## Writing style
 
 Plain, professional wording in docs. No emoji, no marketing tone. Files are UTF-8 with LF line endings, following `.editorconfig`.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

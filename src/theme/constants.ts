@@ -27,6 +27,13 @@ export const colors = {
   laneDown: "rgba(255, 107, 99, 0.06)",
 } as const;
 
+export const googleColors = {
+  blue: "#4285F4",
+  red: "#EA4335",
+  yellow: "#FBBC05",
+  green: "#34A853",
+} as const;
+
 export const radii = {
   panel: 14,
   large: 12,

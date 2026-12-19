@@ -178,6 +178,30 @@
       }
     },
     {
+      "includes": ["**/app/login/hooks/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/app/**", "./*/**", "!@/app/login/*"],
+                    "message": "A page's hooks import other hooks with ./ and their own page with @/app/<page>/, never another page."
+                  },
+                  {
+                    "group": ["../**"],
+                    "message": "Import your own folder with ./ and everything else with @/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["**/app/session/\\[id\\]/hooks/**"],
       "linter": {
         "rules": {

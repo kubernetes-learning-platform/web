@@ -1,32 +1,19 @@
-"use client";
-
-import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";
 import FormHelperText from "@mui/material/FormHelperText";
 import OutlinedInput from "@mui/material/OutlinedInput";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
-import { useAccount } from "@/components/account/hooks/useAccount";
+import { type FormEvent, useState } from "react";
+import { WaitingButton } from "@/components/button/WaitingButton";
 import { useAccountStore } from "@/state/account/accountStore";
 import { maxNameLength, nameHint, nameHintId, nameInputId } from "./constants";
-import { safeNext } from "./utils";
+import type { NameFormProps } from "./types";
 
-export function LoginForm() {
-  const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
-  const account = useAccount();
+export function NameForm({ primary }: NameFormProps) {
   const signIn = useAccountStore((store) => store.signIn);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    if (account.status === "signedIn") {
-      router.replace(next);
-    }
-  }, [account.status, next, router]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,9 +49,15 @@ export function LoginForm() {
         />
         <FormHelperText id={nameHintId}>{error ?? nameHint}</FormHelperText>
       </FormControl>
-      <Button type="submit" variant="contained" size="large" loading={pending}>
+      <WaitingButton
+        type="submit"
+        variant="contained"
+        color={primary ? "primary" : "secondary"}
+        size="large"
+        waiting={pending}
+      >
         Sign in
-      </Button>
+      </WaitingButton>
     </Stack>
   );
 }

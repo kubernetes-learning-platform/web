@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CenteredPage } from "@/components/page/CenteredPage";
 import { Loading } from "@/components/page/Loading";
-import { LoginForm } from "./LoginForm";
+import { SignIn } from "./SignIn";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -18,7 +18,7 @@ export default function LoginPage() {
         session, then it is deleted.
       </Typography>
       <Suspense fallback={<Loading />}>
-        <LoginForm />
+        <SignIn />
       </Suspense>
     </CenteredPage>
   );

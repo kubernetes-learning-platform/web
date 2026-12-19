@@ -3,6 +3,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import { spinnerEnter } from "@/components/button/constants";
 import { Icon } from "@/components/icon/Icon";
 import type { StartClusterProps } from "./types";
 
@@ -35,7 +36,7 @@ export function StartCluster({ starting, onStart }: StartClusterProps) {
       </Stack>
       <Stack component="span" sx={{ color: "text.hint" }}>
         {starting ? (
-          <CircularProgress aria-label="Starting" color="inherit" size={16} />
+          <CircularProgress aria-label="Starting" color="inherit" size={16} sx={spinnerEnter} />
         ) : (
           <Icon name="chevronRight" />
         )}
