@@ -1,0 +1,11 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  JsShorthandNamedImportSpecifier() as $name,
+  JsNamedImportSpecifier(name=$name)
+} where {
+  $name <: r"^useParams$",
+  $name <: within JsImport(),
+  register_diagnostic(span=$name, message="A page stays mounted after you leave it, and useParams then reads the next page's address. Pass the page's params down and read them with use(params).")
+}

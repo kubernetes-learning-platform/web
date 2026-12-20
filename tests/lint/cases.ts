@@ -19,6 +19,13 @@ export const cases: LintCase[] = [
     good: "export default function SamplePage() {\n  return null;\n}",
   },
   {
+    rule: "params from the page",
+    file: component,
+    message: "Pass the page's params down",
+    bad: 'import { useParams } from "next/navigation";\n\nexport function Sample() {\n  const { id } = useParams();\n  return <p>{id}</p>;\n}',
+    good: 'import { use } from "react";\n\nexport function Sample({ params }: SampleProps) {\n  const { id } = use(params);\n  return <p>{id}</p>;\n}',
+  },
+  {
     rule: "no server data",
     file: "src/lib/sample/sample.ts",
     message: "The Next server never calls api",

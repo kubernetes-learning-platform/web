@@ -38,6 +38,11 @@
       "resolutionKind": "config"
     },
     {
+      "path": "../lint/params-from-page.grit",
+      "includes": ["**/*.ts", "**/*.tsx"],
+      "resolutionKind": "config"
+    },
+    {
       "path": "../lint/no-server-data.grit",
       "includes": ["**/*.ts", "**/*.tsx"],
       "resolutionKind": "config"

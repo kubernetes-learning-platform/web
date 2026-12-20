@@ -142,7 +142,7 @@ Rules for every page, component and hook. They come from an audit of this repo o
 | Put what several pages share, such as the header and the sign-in check, in a route group's `layout.tsx`. | Render `AppHeader` or `RequireSignIn` in a page, which mounts them again on every navigation. | Lint, test |
 | Let `proxy.ts` check only whether the sign-in cookie is there. | Call `api` from it, take the cookie as proof of a sign-in, or send someone away from `/login`. | Test |
 | Pass a redirect target from the URL through `safeNext`. | Check only its first characters, or follow the resolved path without checking it again. | Lint, test |
-| Pass the page's `params` promise down and read it with `use(params)`, inside `Suspense`. (N4) | Call `useParams` in a screen. | |
+| Pass the page's `params` promise down and read it with `use(params)`, inside `Suspense`. | Call `useParams`: a page you left stays mounted, and reads the next page's address. | Lint |
 | Leave `use cache` out. The Next server never calls `api` (DECIDED 2026-11-19), so it has nothing to cache. | Fetch on the server to give Cache Components something to do. | Lint |
 
 ### Data and actions
@@ -216,6 +216,7 @@ Copy follows the voice on the design's Review board: exact, calm, plain, brief. 
 | Plugin | Fails |
 |---|---|
 | `server-pages` | `"use client"` in a page or layout |
+| `params-from-page` | `useParams` |
 | `no-server-data` | `"use cache"` and `"use server"` |
 | `sign-in-in-layouts` | `RequireSignIn` outside a layout |
 | `checked-redirects` | `next` read from the URL without `safeNext` |
