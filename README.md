@@ -220,7 +220,7 @@ Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)), then run `npm ci`
 - **Styling:** MUI, no Tailwind. `@mui/material-nextjs`'s `AppRouterCacheProvider` and a `ThemeProvider` sit in the root layout, so the styles arrive with the server's HTML. The theme is in `src/theme/` and has one dark look, whatever the system setting.
 - **Font:** the system font on a Mac and Inter elsewhere, which `next/font` downloads at build time and serves from the app.
 
-**Ships:** the `web` container image (multi-arch) → GHCR. It runs in the stack on the course VM. Each merge to `main` publishes `ghcr.io/kubernetes-learning-platform/web:<commit SHA>` for linux/amd64 and linux/arm64 (`.github/workflows/images.yml`), never `latest`, and a manual deploy picks which one runs. The image is public (Filip, 2026-12-18), so a host pulls it without logging in. Use HTTPS-only browser APIs (clipboard, `crypto.randomUUID`) freely: the app is always served over HTTPS.
+**Ships:** the `web` container image (multi-arch) → GHCR. It runs in the stack on the course VM. Each merge to `main` publishes `ghcr.io/kubernetes-learning-platform/web:<commit SHA>` for linux/amd64 and linux/arm64 (`.github/workflows/images.yml`), never `latest`, and then has `infra` deploy it to `hetzner`. The image is public (Filip, 2026-12-18), so a host pulls it without logging in. Use HTTPS-only browser APIs (clipboard, `crypto.randomUUID`) freely: the app is always served over HTTPS.
 
 ## Further reading
 
