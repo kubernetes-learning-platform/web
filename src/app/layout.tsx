@@ -10,6 +10,14 @@ import { theme } from "@/theme/theme";
 export const metadata: Metadata = {
   title: { default: appName, template: `%s · ${appName}` },
   description: appDescription,
+  icons: {
+    icon: [
+      { url: "/favicon-16.svg", type: "image/svg+xml", sizes: "16x16" },
+      { url: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: { url: "/apple-touch-icon.png", type: "image/png", sizes: "180x180" },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
