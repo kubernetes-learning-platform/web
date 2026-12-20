@@ -3,6 +3,10 @@ import type { SessionPhase } from "@kubernetes-learning-platform/contracts";
 import type { ReactNode } from "react";
 import type { SessionState } from "@/state/session/types";
 
+export type SessionScreenProps = {
+  params: Promise<{ id: string }>;
+};
+
 export type LiveSession = Pick<
   SessionState,
   "status" | "connection" | "attempt" | "lostAt" | "closeCode"
