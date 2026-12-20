@@ -1,4 +1,4 @@
-name: ci
+name: CI
 
 # Runs platform's Node checks and this repo's tests. Images are built and pushed on main, not here.
 on:
@@ -7,11 +7,16 @@ on:
 permissions: {}
 
 jobs:
-  ci:
+  node:
+    name: Node
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: read
-    uses: kubernetes-learning-platform/platform/.github/workflows/node-ci.yml@main
+    steps:
+      - name: Check the repo
+        uses: kubernetes-learning-platform/platform/.github/actions/node-ci@main
 
   tests:
     name: Tests

@@ -183,7 +183,7 @@ web/
 ├── .npmrc                   # the @kubernetes-learning-platform scope from GitHub Packages
 ├── compose.yaml             # local dev only: includes platform's dev Compose (Postgres, RabbitMQ, Caddy)
 ├── Dockerfile               # Next.js standalone server on node:24-alpine, port 3000
-└── .github/workflows/       # ci.yml, images.yml, contracts-bump.yml, lint-sync.yml
+└── .github/workflows/       # ci.yml, pr.yml, images.yml, contracts-bump.yml, lint-sync.yml
 ```
 
 ### Where code goes
