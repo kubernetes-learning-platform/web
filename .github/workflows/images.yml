@@ -1,4 +1,4 @@
-name: images
+name: Publish images
 
 # Publishes the web image to GHCR for each merge to main, tagged with the commit SHA, then has infra deploy it.
 on:
@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   web:
+    name: Image
     permissions:
       contents: read
       packages: write
@@ -21,6 +22,7 @@ jobs:
       image: web
 
   deploy:
+    name: Deploy
     needs: web
     permissions: {}
     uses: kubernetes-learning-platform/platform/.github/workflows/stack-updated.yml@main
