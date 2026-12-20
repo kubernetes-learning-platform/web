@@ -51,7 +51,7 @@ So everything on the canvas comes from the real cluster, and the helper can only
 
 - **Signing in.** `/login` asks `GET /api/auth/methods` which ways this server offers. GitHub and Google are links to `/api/auth/login/<provider>?next=…`, which load in full, because api sends the browser on to the provider. api brings it back to `next`, or to `/login?error=not_allowed` or `?error=failed`, and the page says what happened above the buttons. In local development the page takes a name instead, which is the account, so the same name signs back into the same sessions; api trims it and refuses an empty one or one over 40 characters, and the form shows api's message. Without the sign-in cookie, `proxy.ts` sends you to `/login?next=<path>` before any page renders, and signing in brings you back there. With a cookie, the page still asks `GET /api/auth/me`, and a 401 sends you to the same place. `next` must lead to a page on this site.
 - **When something fails.** Data that doesn't load shows api's message with **Try again**. A page that crashes shows an error screen with **Try again** and **Back to home**, and a lab panel that crashes leaves the rest of the lab running.
-- **Header.** On sign-in and home: the app's name, which links home, and, once signed in, your name and **Sign out**. The lab has a toolbar of its own.
+- **Header.** On sign-in and home: the kubelab wordmark, which links home, and, once signed in, your name and **Sign out**. The lab has a toolbar of its own.
 - **Home** (`/`). With no active session, it offers **Start a blank cluster**, which opens `/session/[id]`. With an active session (queued, starting, live or reconnecting), it shows its status and how long it has run, with **Resume** and **End session**, which asks first. If another tab started a session in the meantime, starting gets 409 from `api`, and home shows that session with Resume instead. The scenario list comes with the scenarios.
 - **The lab** (`/session/[id]`). See [Lab page](#lab-page).
 
@@ -140,7 +140,7 @@ Screens don't call it themselves. They read a query with `useSuspenseQuery`, ins
 
 ## Design
 
-Every screen follows the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the docs repo describes it: the colors, type, spacing, status shapes and wording, and what each screen shows. `src/theme/constants.ts` has the same values in code, and `src/theme/theme.ts` turns them into the MUI theme, so components use the theme and never a color of their own.
+Every screen follows the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the docs repo describes it: the colors, type, spacing, status shapes and wording, and what each screen shows. `src/theme/constants.ts` has the same values in code, and `src/theme/theme.ts` turns them into the MUI theme, so components use the theme and never a color of their own. The kubelab wordmark, favicons and app icons are the brand's own files, in `public/` as they are.
 
 ## Layout
 
@@ -178,6 +178,7 @@ web/
 │   └── biome.json           # this repo's own lint rules
 ├── lint/                    # Biome plugins for those rules
 ├── tests/                   # Vitest: unit, browser and lint tests
+├── public/                  # kubelab brand files: the wordmark, favicons and app icons
 ├── next.config.ts           # standalone output, Cache Components, Partial Prefetching, React Compiler, no agent rules
 ├── .npmrc                   # the @kubernetes-learning-platform scope from GitHub Packages
 ├── compose.yaml             # local dev only: includes platform's dev Compose (Postgres, RabbitMQ, Caddy)

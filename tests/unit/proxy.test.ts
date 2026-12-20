@@ -35,6 +35,10 @@ describe("proxy", () => {
     ["/ws/sessions/a1", false],
     ["/_next/static/chunks/a.js", false],
     ["/favicon.ico", false],
+    ["/favicon.svg", false],
+    ["/apple-touch-icon.png", false],
+    ["/kubelab-wordmark.svg", false],
+    ["/manifest.webmanifest", false],
   ] as const)("runs on %s: %s", ([url, expected]) => {
     expect(matches({ config, nextConfig: {}, url })).toBe(expected);
   });
