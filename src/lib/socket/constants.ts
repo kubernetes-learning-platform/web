@@ -12,3 +12,5 @@ export const finalCloseCodes: ReadonlySet<number> = new Set([
 export const firstRetryMs = 500;
 
 export const maxRetryMs = 15_000;
+
+export const silenceMs = 25_000;
