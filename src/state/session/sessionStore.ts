@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useTerminalStore } from "@/state/terminal/terminalStore";
 import { useTopologyStore } from "@/state/topology/topologyStore";
 import { isTopologyMessage } from "@/state/topology/utils";
 import { initialSession, noSeq } from "./constants";
@@ -18,6 +19,8 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     const { body } = message;
     if (body.case === "sessionStatus") {
       set({ status: body.value });
+    } else if (body.case === "terminalOutput") {
+      useTerminalStore.getState().append(message.seq, body.value.data);
     } else if (isTopologyMessage(body)) {
       useTopologyStore.getState().apply(body);
     }
@@ -39,5 +42,6 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
   reset: () => {
     set(initialSession);
     useTopologyStore.getState().reset();
+    useTerminalStore.getState().reset();
   },
 }));

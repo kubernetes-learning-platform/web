@@ -3,11 +3,11 @@ import Stack from "@mui/material/Stack";
 import { SessionToolbar } from "./SessionToolbar";
 import type { LabFrameProps } from "./types";
 
-export function LabFrame({ view, fill = false, children }: LabFrameProps) {
+export function LabFrame({ view, fill = false, terminal, children }: LabFrameProps) {
   return (
     <Stack sx={{ height: "100dvh" }}>
       <SessionToolbar view={view} />
-      <Stack sx={{ flex: "1 1 0", minHeight: 0, px: "10px", pb: "10px" }}>
+      <Stack sx={{ flex: "1 1 0", minHeight: 0, gap: "10px", px: "10px", pb: "10px" }}>
         <Paper
           component="main"
           sx={{
@@ -23,6 +23,7 @@ export function LabFrame({ view, fill = false, children }: LabFrameProps) {
         >
           {children}
         </Paper>
+        {terminal}
       </Stack>
     </Stack>
   );

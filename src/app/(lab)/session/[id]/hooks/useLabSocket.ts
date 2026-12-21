@@ -54,5 +54,8 @@ export function useLabSocket(sessionId: string, enabled: boolean): LabSocket {
     };
   }, [sessionId, enabled]);
 
-  return { retryNow: () => socketRef.current?.retryNow() };
+  return {
+    retryNow: () => socketRef.current?.retryNow(),
+    send: (message) => socketRef.current?.send(message),
+  };
 }
