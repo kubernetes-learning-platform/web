@@ -3,8 +3,6 @@ import type { NoticeSeverity } from "@/components/notice/types";
 
 export type HomeNotice = { severity: NoticeSeverity; text: string };
 
-export type EndedSession = "ended" | "gone";
-
 export type ActiveSession = {
   active: Session | null;
   starting: boolean;

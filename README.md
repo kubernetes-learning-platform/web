@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the lab page follows a session over the socket, draws its cluster on the topology canvas and has a terminal under it; the side panels are still to come.
+**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the lab page follows a session over the socket, shows its place in the queue and its boot steps, draws its cluster on the topology canvas and has a terminal under it; the side panels are still to come.
 
 ---
 
@@ -67,7 +67,9 @@ Replay will run the same reducers. Only the message source differs.
 
 **When the helper asks a question.** `AgentQuestion` shows a question card with the options the helper wrote and a free-text box. It sends `AgentAnswer`, and a normal chat message counts as the answer too. Your terminal stays usable while it waits.
 
-**While a session is queued.** `SessionStatus{queued, position}` shows your place in the queue until the sandbox is ready.
+**While a session is queued.** `SessionStatus{queued, queue_position}` shows your place in the queue, and it moves up as others start or leave. `queue_position` is the number of sessions ahead, so 0 shows as 1st. **Leave the queue** ends the session and goes back home.
+
+**While a session starts.** `SessionStatus{starting, starting_step}` shows the boot steps, each one done, now or next: creating the 3 nodes, the control plane, workers w1 and w2 joining, and the scenario setup when there is one. Waiting for and connecting to the sandbox count as creating the nodes.
 
 **When the sandbox link drops.** The link between `api` and `envmgr` drops when `envmgr` restarts. If `api` sends `SessionStatus{reconnecting}`, show a banner and keep the canvas on its last state. The next `TopologySnapshot` replaces it once the link is back.
 
@@ -117,8 +119,8 @@ Screens don't call it themselves. They read a query with `useSuspenseQuery`, ins
 `/session/[id]` loads the session once with `GET /api/sessions/{id}`. If it's still active, `useLabSocket` opens the socket, and from then on everything comes from it; nothing polls.
 
 - **After a reconnect** the new socket replays the latest snapshot and everything after it, and the page skips what it already has by `seq`. When the topology reducer finds a gap, the page forgets its last `seq` and reopens the socket, so the next snapshot replaces the graph; until then the canvas keeps its last state.
-- **The toolbar** has the way back, the session's name, its status and, while it's live, the running time. Queued shows the place in the queue, and reconnecting shows the attempt.
-- **The middle** shows one message per state: queued, starting, ended, failed, or a session that didn't open. While the session is live it shows the [topology canvas](#topology-canvas), with the terminal under it.
+- **The toolbar** has the way back, the session's name, its status and, while it's live, the running time. Queued shows the place in the queue (*position 3*), starting shows the step (*step 2 of 3*), and reconnecting shows the attempt.
+- **The middle** shows one screen per state. Queued shows the place in the queue with **Leave the queue**; starting shows the boot steps; ended, failed, or a session that didn't open each show a message. While the session is live it shows the [topology canvas](#topology-canvas), with the terminal under it.
 - **The terminal** is xterm.js in a 264 px panel, the session's one shell on the workstation, shared by every tab. It fits the panel and sends its size as `TerminalResize`; the first one after the session goes live opens the shell, so the page sends it again whenever the session is live and its socket open once more. Keystrokes go out as `TerminalInput`, and every `TerminalOutput` is written once, by `seq`, including the history api replays after a reload. While reconnecting it keeps its output, shows **Paused** and takes no input.
 - **Reconnecting**, whether the page's own socket dropped or api reports `SessionStatus{reconnecting}`, keeps the last state, dimmed, with a notice over it: *Connection lost. Reconnecting… Showing the cluster as of 14:02:11*. When the page's own socket dropped, the notice has **Retry now**.
 - **If the socket stops for good** while the session is still active, such as when api refuses a frame, the page says it lost its connection and asks you to reload. 1008 means the session isn't yours, so the page goes to `/login`.
@@ -171,7 +173,7 @@ web/
 │   │   ├── inspector/       # planned: Monaco
 │   │   ├── timeline/        # planned
 │   │   └── scenario/        # planned: scenario panel
-│   ├── lib/                 # account/, api/ (REST client), layout/ (elkjs), session/ (phases), socket/, constants.ts
+│   ├── lib/                 # account/, api/ (REST client), layout/ (elkjs), session/ (phases, endSession), socket/, constants.ts
 │   ├── proxy.ts             # the first sign-in check
 │   ├── state/               # account/, query/, session/, terminal/ (its output), topology/; planned: the scenario store, view reducer
 │   ├── theme/               # design tokens (constants.ts) and the MUI theme

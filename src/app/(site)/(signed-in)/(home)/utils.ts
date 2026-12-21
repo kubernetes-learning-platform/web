@@ -5,28 +5,17 @@ import {
   SessionSchema,
 } from "@kubernetes-learning-platform/contracts";
 import { ApiRequestError } from "@/lib/api/ApiRequestError";
-import { callApi } from "@/lib/api/callApi";
 import { request } from "@/lib/api/request";
 import { body } from "@/lib/api/utils";
+import type { EndedSession } from "@/lib/session/types";
 import { isSignedOutError } from "@/state/query/utils";
 import { sessionEndedNotice } from "./constants";
-import type { EndedSession, HomeNotice } from "./types";
+import type { HomeNotice } from "./types";
 
 export function startBlankCluster(): Promise<Session> {
   return request("POST", "/sessions", SessionSchema, {
     body: body(CreateSessionRequestSchema, {}),
   });
-}
-
-export async function endSession(session: Session): Promise<EndedSession> {
-  const result = await callApi("DELETE", `/sessions/${session.id}`, SessionSchema);
-  if (result.ok) {
-    return "ended";
-  }
-  if (result.error.code === ErrorCode.NOT_FOUND) {
-    return "gone";
-  }
-  throw new ApiRequestError(result);
 }
 
 export function isConflict(error: unknown): boolean {

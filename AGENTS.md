@@ -16,7 +16,7 @@ The Next.js (App Router) frontend of kubernetes-learning-platform, a live Kubern
 Stack: Next.js 16 (App Router, TypeScript, Cache Components), React Flow + elkjs for the canvas, xterm.js for the terminal, Monaco for the inspector, TanStack Query for what `api` answers, Zustand for the live session, protobuf-es for messages, Biome for lint and format. MUI for components and theming, with `@mui/material-nextjs`. No Tailwind.
 
 - **Owners:** Angela and Matea, who split `api` and `web` by feature.
-- **Status:** in progress. The scaffold (web#1), the MUI shell with the REST client (web#5), sign-in with the home screen (web#6), the topology reducer and store (web#7), the socket client with the lab page (web#8), the topology canvas (web#9), sign-in with GitHub and Google (web#19), and the terminal panel (web#20) are in. The scenario panel, helper chat, inspector and replay are not.
+- **Status:** in progress. The scaffold (web#1), the MUI shell with the REST client (web#5), sign-in with the home screen (web#6), the topology reducer and store (web#7), the socket client with the lab page (web#8), the topology canvas (web#9), sign-in with GitHub and Google (web#19), the terminal panel (web#20), and the queued and starting screens (web#21) are in. The scenario panel, helper chat, inspector and replay are not.
 - **Design docs:** `README.md` here, and ARCHITECTURE §4.4 and FEATURES in the `docs` repo. Where they disagree, the `docs` repo wins.
 - **Visual design:** [DESIGN.md](https://github.com/kubernetes-learning-platform/docs/blob/main/DESIGN.md) in the `docs` repo, taken from the [Kubernetes lab interface](https://claude.ai/artifact/LTqCYa9CfJUoBPra1nRER5) design. Read it before you write or change any screen. See [Visual design](#visual-design).
 
@@ -29,7 +29,7 @@ web/
 │   │                   # (lab)/ has session/[id]/ and later its replay/. layout.tsx has the MUI and query providers
 │   ├── components/     # shared by pages: account/, button/, data/, error/, header/, icon/, notice/, page/, providers/, status/, topology/;
 │   │                   # later chat/, inspector/, timeline/
-│   ├── lib/            # account/ (the cookie, public pages), api/ (callApi, request), layout/ (elkjs in its worker), session/, socket/, constants.ts
+│   ├── lib/            # account/ (the cookie, public pages), api/ (callApi, request), layout/ (elkjs in its worker), session/ (phases, endSession), socket/, constants.ts
 │   ├── state/          # account/ and session/ (queries and stores), query/ (the query client), terminal/ (its output), topology/; later the scenario store, view reducer
 │   ├── proxy.ts        # sends a visitor without the sign-in cookie to /login, before any page renders
 │   ├── theme/          # the design's tokens (constants.ts) and the MUI theme made from them
@@ -119,7 +119,8 @@ Biome enforces this in `npm run lint` and CI, through `src/biome.json` and the p
 - **Replay uses the same reducers.** Replay is only a different message source. No replay-only rendering paths.
 - **The learner drives.** The terminal and the editable inspector are writable by default, and read-only with a Stop button only during `HelperState{acting}`. Everything except the chat works with no LLM.
 - **Helper questions.** `AgentQuestion` shows the helper's options plus free text, and doesn't block the terminal.
-- **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
+- **Queue.** `SessionStatus{queued, queue_position}` shows the place in line, never an error. `queue_position` counts the sessions ahead, so the place is one more: 0 is 1st.
+- **Starting steps.** `SessionStatus{starting, starting_step}` shows as three lines, four with a scenario: creating the nodes, the control plane, the workers, then the scenario. Waiting for and connecting to the sandbox count as creating the nodes. Each line is done, now or next, with the shapes from the design.
 - **Types.** Use the generated types from `@kubernetes-learning-platform/contracts`. Never hand-write message types. `uint64` fields such as `seq` are `bigint`. `toBinary` returns a `Uint8Array` over `ArrayBufferLike`, which `WebSocket.send` doesn't accept in TypeScript, so `encode` copies it into a new `Uint8Array`.
 - **REST.** Call `api` only through `callApi` in `lib/api/callApi.ts`, which reads and writes the contracts types and returns failures as api's `Error` instead of throwing. When a reply has no `Error` body, such as when the proxy answers because api is down, `callApi` makes one from the status. A request ends after 10 seconds as "can't reach the server". `request` is `callApi` for queries and mutations: it throws an `ApiRequestError` instead. No other `fetch` to `/api`.
 - **Loading data.** Everything read from `api` is a TanStack query in a `queries.ts`, read with `useSuspenseQuery` inside a `DataBoundary`, which shows `Loading`, then the data, or a notice with Try again. `DataBoundary` renders its children only in the browser, because `useSuspenseQuery` would otherwise call `api` from the Next server. A change is a `useMutation` that invalidates what it changed. The query client (`state/query/`) marks the account signed out on any 401, retries a retryable failure once, and has `structuralSharing` off, because protobuf messages aren't plain JSON. The lab's session is the exception to refetching: it loads once, and the socket takes over.

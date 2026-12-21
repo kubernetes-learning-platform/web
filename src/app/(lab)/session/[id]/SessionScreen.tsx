@@ -14,8 +14,10 @@ import { useTopologyStore } from "@/state/topology/topologyStore";
 import { useLabSocket } from "./hooks/useLabSocket";
 import { useTerminalLink } from "./hooks/useTerminalLink";
 import { LabFrame } from "./LabFrame";
+import { QueueStage } from "./QueueStage";
 import { ReconnectNotice } from "./ReconnectNotice";
 import { SessionStage } from "./SessionStage";
+import { StartingStage } from "./StartingStage";
 import { TerminalPanel } from "./TerminalPanel";
 import type { SessionScreenProps } from "./types";
 import { labView, panelContent, terminalReady } from "./utils";
@@ -47,6 +49,8 @@ export function SessionScreen({ params }: SessionScreenProps) {
     >
       {content.kind === "loading" && <Loading />}
       {content.kind === "stage" && <SessionStage {...content.text} over={content.over} />}
+      {content.kind === "queued" && <QueueStage session={session} place={content.place} />}
+      {content.kind === "starting" && <StartingStage lines={content.lines} />}
       {content.kind === "cluster" && (
         <>
           {content.reconnect && <ReconnectNotice {...content.reconnect} onRetry={retryNow} />}

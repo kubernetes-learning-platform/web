@@ -3,6 +3,7 @@ import {
   type Session,
   SessionPhase,
   type SessionStatus,
+  type StartingStep,
 } from "@kubernetes-learning-platform/contracts";
 import type { ITerminalOptions } from "@xterm/xterm";
 import { activePhases } from "@/lib/session/constants";
@@ -16,24 +17,60 @@ import {
   clusterPhases,
   ordinalRules,
   ordinalSuffixes,
+  queueTitle,
+  scenarioLineText,
   stageTexts,
+  startingLineTexts,
   terminalFontSize,
   terminalLineHeight,
   terminalScrollback,
   textEncoder,
+  unknownStateText,
 } from "./constants";
-import type { LabView, LiveSession, PanelContent, StageText, TerminalSize } from "./types";
+import type {
+  LabView,
+  LiveSession,
+  PanelContent,
+  StageText,
+  StartingLine,
+  StartingLineState,
+  TerminalSize,
+} from "./types";
 
 export function labView(session: Session, live: LiveSession): LabView {
   const { status } = live;
   const lost = isLost(live);
   const phase = lost ? SessionPhase.RECONNECTING : (status?.phase ?? session.phase);
+  const place = phase === SessionPhase.QUEUED ? queuePlace(status) : null;
+  const lines = startingLines(status?.startingStep, session.scenarioId !== undefined);
   return {
     title: sessionTitle(session),
     phase,
     startedAt: status?.startedAt ?? session.startedAt,
-    detail: statusDetail(phase, status, lost ? live.attempt : null),
+    detail: statusDetail(phase, place, lines, status, lost ? live.attempt : null),
+    place,
+    lines,
   };
+}
+
+export function queuePlace(status: SessionStatus | null): number | null {
+  return status?.queuePosition === undefined ? null : status.queuePosition + 1;
+}
+
+export function queueHeading(place: number | null): string {
+  return place ? `You’re ${ordinal(place)} in the queue` : queueTitle;
+}
+
+export function startingLines(step: StartingStep | undefined, scenario: boolean): StartingLine[] {
+  const texts = scenario ? [...startingLineTexts, scenarioLineText] : startingLineTexts;
+  const current = Math.max(
+    0,
+    texts.findIndex((line) => step !== undefined && line.steps.includes(step)),
+  );
+  return texts.map((line, index) => {
+    const state = lineState(index, current);
+    return { id: line.id, label: state === "done" ? line.done : line.now, state };
+  });
 }
 
 export function panelContent(view: LabView, live: LiveSession, hasCluster: boolean): PanelContent {
@@ -54,9 +91,17 @@ export function panelContent(view: LabView, live: LiveSession, hasCluster: boole
     }
   }
 
+  if (view.phase === SessionPhase.QUEUED) {
+    return { kind: "queued", place: view.place };
+  }
+
+  if (view.phase === SessionPhase.STARTING) {
+    return { kind: "starting", lines: view.lines };
+  }
+
   return {
     kind: "stage",
-    text: stageText(view.phase, live.status?.queuePosition),
+    text: stageText(view.phase),
     over: !activePhases.has(view.phase),
   };
 }
@@ -71,11 +116,15 @@ export function ordinal(position: number): string {
   return `${position}${ordinalSuffixes[ordinalRules.select(position)] ?? "th"}`;
 }
 
-function stageText(phase: SessionPhase, position: number | undefined): StageText {
-  const text = stageTexts[phase];
-  return phase === SessionPhase.QUEUED && position
-    ? { ...text, title: `You’re ${ordinal(position)} in the queue` }
-    : text;
+function stageText(phase: SessionPhase): StageText {
+  return stageTexts[phase] ?? unknownStateText;
+}
+
+function lineState(index: number, current: number): StartingLineState {
+  if (index < current) {
+    return "done";
+  }
+  return index === current ? "now" : "next";
 }
 
 function isLost(live: LiveSession): boolean {
@@ -86,11 +135,17 @@ function isLost(live: LiveSession): boolean {
 
 function statusDetail(
   phase: SessionPhase,
+  place: number | null,
+  lines: StartingLine[],
   status: SessionStatus | null,
   attempt: number | null,
 ): string | null {
-  if (phase === SessionPhase.QUEUED && status?.queuePosition !== undefined) {
-    return `position ${status.queuePosition}`;
+  if (phase === SessionPhase.QUEUED) {
+    return place ? `position ${place}` : null;
+  }
+  if (phase === SessionPhase.STARTING) {
+    const step = lines.findIndex((line) => line.state === "now") + 1;
+    return `step ${step} of ${lines.length}`;
   }
   if (phase === SessionPhase.RECONNECTING) {
     const count = attempt ?? status?.reconnectAttempt;

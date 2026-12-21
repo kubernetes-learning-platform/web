@@ -13,7 +13,8 @@ This repo is the Next.js (App Router) frontend of kubernetes-learning-platform, 
 - **Replay uses the same reducers.** Only the message source differs (the events endpoint instead of the socket). Flag replay-only rendering paths.
 - **The learner drives.** The terminal and the editable inspector (`ApplyManifest`) are writable by default, and read-only with a Stop button only during `HelperState{acting}`. Everything except the chat must work with no LLM.
 - **Helper questions.** `AgentQuestion` shows the helper's own options plus free text, and doesn't block the terminal.
-- **Queue.** `SessionStatus{queued, position}` shows the place in line, never an error.
+- **Queue.** `SessionStatus{queued, queue_position}` shows the place in line, never an error. `queue_position` counts the sessions ahead, so the place is one more. Flag code that shows it as the place itself.
+- **Starting steps.** `starting_step` shows as done, now and next lines on the lab's starting screen. Waiting for and connecting to the sandbox count as creating the nodes.
 - **Types.** Use the generated types from `@kubernetes-learning-platform/contracts`. Never hand-write message types.
 - **REST.** Calls to `api` go through `callApi` in `lib/api/callApi.ts`, or `request`, which throws. Screens read queries with `useSuspenseQuery` inside a `DataBoundary` and change things with `useMutation`. Flag a query that could run on the Next server, a mutation that doesn't invalidate what it changed, and code that ignores a failed `ApiResult`.
 - **Sign-in.** `proxy.ts` sends a visitor without the cookie to `/login`, and `RequireSignIn` in the layouts of `(signed-in)` and `(lab)` asks `api`. Flag a page outside them, a proxy that calls `api` or sends someone away from `/login`, and a new entry in `publicPaths`. Flag a redirect target taken from the URL that isn't checked to be a path on this site, and a Next `Link` or a `fetch` to `/api/auth/login/<provider>`, which must be a full page load.
