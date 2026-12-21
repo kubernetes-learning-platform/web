@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { silenceMs } from "@/lib/socket/constants";
 import { openSessionSocket } from "@/lib/socket/sessionSocket";
 import { retryDelay } from "@/lib/socket/utils";
 
@@ -16,6 +17,8 @@ class FakeSocket {
   }
 }
 
+let page: EventTarget;
+
 const events = { onOpen: vi.fn(), onMessage: vi.fn(), onRetry: vi.fn(), onStop: vi.fn() };
 
 beforeEach(() => {
@@ -23,7 +26,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   FakeSocket.opened = [];
   vi.stubGlobal("WebSocket", FakeSocket);
-  vi.stubGlobal("window", { location: { protocol: "https:", host: "kubelab.example" } });
+  page = new EventTarget();
+  vi.stubGlobal(
+    "window",
+    Object.assign(page, { location: { protocol: "https:", host: "kubelab.example" } }),
+  );
 });
 
 afterEach(() => {
@@ -62,6 +69,73 @@ describe("openSessionSocket", () => {
     expect(FakeSocket.opened).toHaveLength(2);
     expect(old?.close).toHaveBeenCalledWith(1000);
     expect(events.onStop).not.toHaveBeenCalled();
+  });
+
+  it("replaces a socket that goes silent", () => {
+    openSessionSocket("a1", events);
+    const [silent] = FakeSocket.opened;
+    silent?.onopen?.();
+    vi.advanceTimersByTime(silenceMs);
+    expect(events.onRetry).toHaveBeenCalledWith(1);
+    expect(silent?.close).toHaveBeenCalledWith(1000);
+    vi.advanceTimersByTime(500);
+    expect(FakeSocket.opened).toHaveLength(2);
+  });
+
+  it("replaces a socket that never opens", () => {
+    openSessionSocket("a1", events);
+    vi.advanceTimersByTime(silenceMs + 500);
+    expect(FakeSocket.opened).toHaveLength(2);
+  });
+
+  it("keeps a socket that has only heartbeats", () => {
+    openSessionSocket("a1", events);
+    const [quiet] = FakeSocket.opened;
+    quiet?.onopen?.();
+    for (let beat = 0; beat < 10; beat += 1) {
+      vi.advanceTimersByTime(silenceMs - 1);
+      quiet?.onmessage?.({ data: new ArrayBuffer(0) });
+    }
+    expect(FakeSocket.opened).toHaveLength(1);
+    expect(events.onRetry).not.toHaveBeenCalled();
+  });
+
+  it("reports a drop as soon as the browser goes offline, once", () => {
+    openSessionSocket("a1", events);
+    FakeSocket.opened[0]?.onopen?.();
+    page.dispatchEvent(new Event("offline"));
+    expect(events.onRetry).toHaveBeenCalledWith(1);
+    page.dispatchEvent(new Event("offline"));
+    FakeSocket.opened[0]?.onclose?.({ code: 1006 });
+    expect(events.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("connects at once when the browser comes back online", () => {
+    openSessionSocket("a1", events);
+    const [old] = FakeSocket.opened;
+    old?.onopen?.();
+    page.dispatchEvent(new Event("online"));
+    expect(FakeSocket.opened).toHaveLength(2);
+    expect(old?.close).toHaveBeenCalledWith(1000);
+    FakeSocket.opened[1]?.onclose?.({ code: 1006 });
+    page.dispatchEvent(new Event("online"));
+    expect(FakeSocket.opened).toHaveLength(3);
+    vi.advanceTimersByTime(500);
+    expect(FakeSocket.opened).toHaveLength(3);
+  });
+
+  it.for(["closed by the page", "stopped for good"])("stays quiet once it's %s", (how) => {
+    const socket = openSessionSocket("a1", events);
+    if (how === "closed by the page") {
+      socket.close();
+    } else {
+      FakeSocket.opened[0]?.onclose?.({ code: 1008 });
+    }
+    page.dispatchEvent(new Event("offline"));
+    page.dispatchEvent(new Event("online"));
+    vi.advanceTimersByTime(silenceMs * 2);
+    expect(FakeSocket.opened).toHaveLength(1);
+    expect(events.onRetry).not.toHaveBeenCalled();
   });
 });
 
