@@ -1,6 +1,6 @@
-import { SessionPhase } from "@kubernetes-learning-platform/contracts";
+import { SessionPhase, StartingStep } from "@kubernetes-learning-platform/contracts";
 import dynamic from "next/dynamic";
-import type { StageText } from "./types";
+import type { StageText, StartingLineState, StartingLineStyle, StartingLineText } from "./types";
 
 export const Terminal = dynamic(() => import("./XtermView").then((module) => module.XtermView), {
   ssr: false,
@@ -32,19 +32,76 @@ export const closedText: StageText = {
   text: "The problem is on our side. Nothing you did caused it. Reload the page to reconnect.",
 };
 
-export const stageTexts: Record<SessionPhase, StageText> = {
-  [SessionPhase.UNSPECIFIED]: {
-    title: "This page doesn’t recognize the session’s state",
-    text: "Reload the page. If that doesn’t help, go back to home and start a new session.",
+export const unknownStateText: StageText = {
+  title: "This page doesn’t recognize the session’s state",
+  text: "Reload the page. If that doesn’t help, go back to home and start a new session.",
+};
+
+export const queueTitle = "You’re in the queue";
+
+export const queueText =
+  "Each learner gets a dedicated three-node cluster, so only a few run at once. Your session starts automatically when a cluster is free. Keep this tab open.";
+
+export const leaveQueueLabel = "Leave the queue";
+
+export const startingTitle = "Starting your cluster";
+
+export const startingLineTexts: readonly StartingLineText[] = [
+  {
+    id: "nodes",
+    steps: [StartingStep.WAITING_FOR_SANDBOX, StartingStep.CONNECTING, StartingStep.CREATING_NODES],
+    now: "Creating 3 nodes",
+    done: "3 nodes created",
   },
-  [SessionPhase.QUEUED]: {
-    title: "You’re in the queue",
-    text: "Each learner gets a dedicated three-node cluster, so only a few run at once. Your session starts automatically when a cluster is free. Keep this tab open.",
+  {
+    id: "control-plane",
+    steps: [StartingStep.STARTING_CONTROL_PLANE],
+    now: "Starting the control plane",
+    done: "Control plane ready",
   },
-  [SessionPhase.STARTING]: {
-    title: "Starting your cluster",
-    text: "Three nodes are joining the cluster. This page updates automatically.",
+  {
+    id: "workers",
+    steps: [StartingStep.JOINING_WORKERS],
+    now: "Workers w1 and w2 joining",
+    done: "Workers w1 and w2 joined",
   },
+];
+
+export const scenarioLineText: StartingLineText = {
+  id: "scenario",
+  steps: [StartingStep.APPLYING_SCENARIO],
+  now: "Scenario setup",
+  done: "Scenario set up",
+};
+
+export const startingLineStyles: Record<StartingLineState, StartingLineStyle> = {
+  done: {
+    word: "Done",
+    shape: "check",
+    glyph: "success.main",
+    label: "text.primary",
+    wordColor: "text.secondary",
+    weight: 400,
+  },
+  now: {
+    word: "Now",
+    shape: "half",
+    glyph: "warning.main",
+    label: "text.primary",
+    wordColor: "warning.main",
+    weight: 600,
+  },
+  next: {
+    word: "Next",
+    shape: "ring",
+    glyph: "text.hint",
+    label: "text.hint",
+    wordColor: "text.hint",
+    weight: 400,
+  },
+};
+
+export const stageTexts: Partial<Record<SessionPhase, StageText>> = {
   [SessionPhase.LIVE]: {
     title: "Your cluster is live",
     text: "Waiting for the first view of the cluster.",

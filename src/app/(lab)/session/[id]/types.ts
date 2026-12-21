@@ -1,6 +1,7 @@
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import type { SessionPhase } from "@kubernetes-learning-platform/contracts";
+import type { Session, SessionPhase, StartingStep } from "@kubernetes-learning-platform/contracts";
 import type { ReactNode } from "react";
+import type { GlyphShape } from "@/components/status/types";
 import type { ClientMessageInit } from "@/lib/socket/types";
 import type { SessionState } from "@/state/session/types";
 
@@ -18,6 +19,32 @@ export type LabView = {
   phase: SessionPhase;
   startedAt: Timestamp | undefined;
   detail: string | null;
+  place: number | null;
+  lines: StartingLine[];
+};
+
+export type StartingLineState = "done" | "now" | "next";
+
+export type StartingLineText = {
+  id: string;
+  steps: readonly StartingStep[];
+  now: string;
+  done: string;
+};
+
+export type StartingLine = {
+  id: string;
+  label: string;
+  state: StartingLineState;
+};
+
+export type StartingLineStyle = {
+  word: string;
+  shape: GlyphShape;
+  glyph: string;
+  label: string;
+  wordColor: string;
+  weight: number;
 };
 
 export type ReconnectInfo = {
@@ -28,6 +55,8 @@ export type ReconnectInfo = {
 export type PanelContent =
   | { kind: "loading" }
   | { kind: "stage"; text: StageText; over: boolean }
+  | { kind: "queued"; place: number | null }
+  | { kind: "starting"; lines: StartingLine[] }
   | { kind: "cluster"; reconnect: ReconnectInfo | null };
 
 export type LabSocket = {
@@ -70,4 +99,19 @@ export type SessionStageProps = StageText & {
 
 export type ReconnectNoticeProps = ReconnectInfo & {
   onRetry: () => void;
+};
+
+export type QueueStageProps = {
+  session: Session;
+  place: number | null;
+};
+
+export type StartingStageProps = {
+  lines: StartingLine[];
+};
+
+export type LeaveQueue = {
+  leaving: boolean;
+  failure: string | null;
+  leave: () => void;
 };

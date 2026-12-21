@@ -2,13 +2,8 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import type { ActiveSession } from "@/app/(site)/(signed-in)/(home)/types";
-import {
-  endSession,
-  homeNotice,
-  isConflict,
-  startBlankCluster,
-} from "@/app/(site)/(signed-in)/(home)/utils";
-import { isActive } from "@/lib/session/utils";
+import { homeNotice, isConflict, startBlankCluster } from "@/app/(site)/(signed-in)/(home)/utils";
+import { endSession, isActive } from "@/lib/session/utils";
 import { sessionsKey } from "@/state/session/constants";
 import { sessionsQuery } from "@/state/session/queries";
 
