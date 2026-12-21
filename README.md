@@ -4,7 +4,7 @@
 
 Part of [kubernetes-learning-platform](https://github.com/kubernetes-learning-platform/docs), a live Kubernetes lab with an optional AI helper. The [docs repository](https://github.com/kubernetes-learning-platform/docs) describes the overall system.
 
-**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the lab page follows a session over the socket and draws its cluster on the topology canvas; the terminal and panels are still to come.
+**Owners:** Angela and Matea, by feature · **Status:** in progress. The MUI shell, the REST client, sign-in and the home screen work against `api`, and the lab page follows a session over the socket, draws its cluster on the topology canvas and has a terminal under it; the side panels are still to come.
 
 ---
 
@@ -79,7 +79,7 @@ Replay will run the same reducers. Only the message source differs.
 | `lib/api/` | REST client: `callApi(method, path, ResponseSchema)` returns the reply as a contracts message, or api's `Error`; `request` does the same for queries, and throws the error |
 | `lib/layout/` | `elkLayout`: elkjs in a worker of its own |
 | `state/` | TanStack queries for what api answers: the account and the sessions, with one query client. Zustand stores for the live session: `topologyReducer` and `topologyStore` (apply snapshots and diffs by revision), `sessionStore` (status, last `seq`). Planned: `viewReducer` (intents → camera), scenario, chat and helper state |
-| `components/` | `TopologyCanvas` (React Flow + elkjs: node lanes, pod and resource cards, edges), and the small parts pages share: header, notices, buttons, status. Planned: `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `Terminal` (xterm.js), `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
+| `components/` | `TopologyCanvas` (React Flow + elkjs: node lanes, pod and resource cards, edges), and the small parts pages share: header, notices, buttons, status. Planned: `ScenarioPanel` (goal, checks, hints, Next, reset, Start over), `ChatPanel`, `QuestionCard`, `ConfigInspector` (Monaco), `Timeline`, `QueuedScreen` |
 
 ### REST client
 
@@ -118,7 +118,8 @@ Screens don't call it themselves. They read a query with `useSuspenseQuery`, ins
 
 - **After a reconnect** the new socket replays the latest snapshot and everything after it, and the page skips what it already has by `seq`. When the topology reducer finds a gap, the page forgets its last `seq` and reopens the socket, so the next snapshot replaces the graph; until then the canvas keeps its last state.
 - **The toolbar** has the way back, the session's name, its status and, while it's live, the running time. Queued shows the place in the queue, and reconnecting shows the attempt.
-- **The middle** shows one message per state: queued, starting, ended, failed, or a session that didn't open. While the session is live it shows the [topology canvas](#topology-canvas).
+- **The middle** shows one message per state: queued, starting, ended, failed, or a session that didn't open. While the session is live it shows the [topology canvas](#topology-canvas), with the terminal under it.
+- **The terminal** is xterm.js in a 264 px panel, the session's one shell on the workstation, shared by every tab. It fits the panel and sends its size as `TerminalResize`; the first one after the session goes live opens the shell, so the page sends it again whenever the session is live and its socket open once more. Keystrokes go out as `TerminalInput`, and every `TerminalOutput` is written once, by `seq`, including the history api replays after a reload. While reconnecting it keeps its output, shows **Paused** and takes no input.
 - **Reconnecting**, whether the page's own socket dropped or api reports `SessionStatus{reconnecting}`, keeps the last state, dimmed, with a notice over it: *Connection lost. Reconnecting… Showing the cluster as of 14:02:11*. When the page's own socket dropped, the notice has **Retry now**.
 - **If the socket stops for good** while the session is still active, such as when api refuses a frame, the page says it lost its connection and asks you to reload. 1008 means the session isn't yours, so the page goes to `/login`.
 - **If the sign-in ended meanwhile,** api refuses the new socket with 401, which a browser can't tell from a dropped connection. So on every retry the page also asks `GET /api/auth/me`, and a 401 there sends it to `/login`.
@@ -153,7 +154,7 @@ web/
 │   │   ├── (site)/          # the pages with the header
 │   │   │   ├── login/
 │   │   │   └── (signed-in)/(home)/
-│   │   └── (lab)/session/[id]/   # the lab; planned: replay/
+│   │   └── (lab)/session/[id]/   # the lab, with its terminal panel; planned: replay/
 │   ├── components/          # what more than one page uses
 │   │   ├── account/         # RequireSignIn, the account menu
 │   │   ├── button/          # WaitingButton: the label becomes a spinner
@@ -167,13 +168,12 @@ web/
 │   │   ├── status/          # status shapes, session status, running time
 │   │   ├── topology/        # the canvas: node lanes, pod and resource cards, edges, elkjs layout
 │   │   ├── chat/            # planned: chat panel, question card
-│   │   ├── terminal/        # planned: xterm.js
 │   │   ├── inspector/       # planned: Monaco
 │   │   ├── timeline/        # planned
 │   │   └── scenario/        # planned: scenario panel
 │   ├── lib/                 # account/, api/ (REST client), layout/ (elkjs), session/ (phases), socket/, constants.ts
 │   ├── proxy.ts             # the first sign-in check
-│   ├── state/               # account/, query/, session/, topology/; planned: the scenario store, view reducer
+│   ├── state/               # account/, query/, session/, terminal/ (its output), topology/; planned: the scenario store, view reducer
 │   ├── theme/               # design tokens (constants.ts) and the MUI theme
 │   └── biome.json           # this repo's own lint rules
 ├── lint/                    # Biome plugins for those rules

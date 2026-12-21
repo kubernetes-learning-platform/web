@@ -12,16 +12,18 @@ import { sessionQuery } from "@/state/session/queries";
 import { useSessionStore } from "@/state/session/sessionStore";
 import { useTopologyStore } from "@/state/topology/topologyStore";
 import { useLabSocket } from "./hooks/useLabSocket";
+import { useTerminalLink } from "./hooks/useTerminalLink";
 import { LabFrame } from "./LabFrame";
 import { ReconnectNotice } from "./ReconnectNotice";
 import { SessionStage } from "./SessionStage";
+import { TerminalPanel } from "./TerminalPanel";
 import type { SessionScreenProps } from "./types";
-import { labView, panelContent } from "./utils";
+import { labView, panelContent, terminalReady } from "./utils";
 
 export function SessionScreen({ params }: SessionScreenProps) {
   const { id } = use(params);
   const { data: session } = useSuspenseQuery(sessionQuery(id));
-  const { retryNow } = useLabSocket(id, isActive(session));
+  const { retryNow, send } = useLabSocket(id, isActive(session));
   const live = useSessionStore(
     useShallow(({ status, connection, attempt, lostAt, closeCode }) => ({
       status,
@@ -34,9 +36,15 @@ export function SessionScreen({ params }: SessionScreenProps) {
   const hasCluster = useTopologyStore((store) => store.topology.revision !== null);
   const view = labView(session, live);
   const content = panelContent(view, live, hasCluster);
+  const ready = terminalReady(view, live);
+  const terminal = useTerminalLink(send, ready);
 
   return (
-    <LabFrame view={view} fill={content.kind === "cluster"}>
+    <LabFrame
+      view={view}
+      fill={content.kind === "cluster"}
+      terminal={content.kind === "cluster" && <TerminalPanel paused={!ready} {...terminal} />}
+    >
       {content.kind === "loading" && <Loading />}
       {content.kind === "stage" && <SessionStage {...content.text} over={content.over} />}
       {content.kind === "cluster" && (

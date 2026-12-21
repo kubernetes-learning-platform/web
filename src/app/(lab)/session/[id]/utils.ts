@@ -4,9 +4,12 @@ import {
   SessionPhase,
   type SessionStatus,
 } from "@kubernetes-learning-platform/contracts";
+import type { ITerminalOptions } from "@xterm/xterm";
 import { activePhases } from "@/lib/session/constants";
 import { sessionTitle } from "@/lib/session/utils";
 import { notAllowedClose } from "@/lib/socket/constants";
+import type { ClientMessageInit } from "@/lib/socket/types";
+import { colors, fonts } from "@/theme/constants";
 import {
   clockFormat,
   closedText,
@@ -14,8 +17,12 @@ import {
   ordinalRules,
   ordinalSuffixes,
   stageTexts,
+  terminalFontSize,
+  terminalLineHeight,
+  terminalScrollback,
+  textEncoder,
 } from "./constants";
-import type { LabView, LiveSession, PanelContent, StageText } from "./types";
+import type { LabView, LiveSession, PanelContent, StageText, TerminalSize } from "./types";
 
 export function labView(session: Session, live: LiveSession): LabView {
   const { status } = live;
@@ -101,4 +108,38 @@ function reconnectInfo(view: LabView, live: LiveSession) {
   }
   const lastStateAt = live.status?.lastStateAt;
   return { since: lastStateAt ? timestampDate(lastStateAt) : null, canRetry: false };
+}
+
+export function terminalReady(view: LabView, live: LiveSession): boolean {
+  return view.phase === SessionPhase.LIVE && live.connection === "open";
+}
+
+export function terminalInput(data: string): ClientMessageInit {
+  return { body: { case: "terminalInput", value: { data: textEncoder.encode(data) } } };
+}
+
+export function terminalResize(size: TerminalSize): ClientMessageInit {
+  return { body: { case: "terminalResize", value: size } };
+}
+
+export function sameSize(sent: TerminalSize | null, size: TerminalSize): boolean {
+  return sent !== null && sent.cols === size.cols && sent.rows === size.rows;
+}
+
+export function xtermOptions(): ITerminalOptions {
+  return {
+    cursorBlink: true,
+    cursorInactiveStyle: "outline",
+    fontFamily: fonts.mono,
+    fontSize: terminalFontSize,
+    lineHeight: terminalLineHeight,
+    scrollback: terminalScrollback,
+    theme: {
+      background: colors.well,
+      foreground: colors.text,
+      cursor: colors.text,
+      cursorAccent: colors.well,
+      selectionBackground: colors.selection,
+    },
+  };
 }

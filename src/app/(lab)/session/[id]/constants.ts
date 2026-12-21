@@ -1,5 +1,27 @@
 import { SessionPhase } from "@kubernetes-learning-platform/contracts";
+import dynamic from "next/dynamic";
 import type { StageText } from "./types";
+
+export const Terminal = dynamic(() => import("./XtermView").then((module) => module.XtermView), {
+  ssr: false,
+});
+
+export const terminalTitle = "Terminal";
+
+export const terminalHost = "learner@workstation";
+
+export const pausedLabel = "Paused";
+
+export const terminalCrashedText =
+  "The terminal stopped working. Try again, or reload the page. Your shell keeps running.";
+
+export const terminalFontSize = 14;
+
+export const terminalLineHeight = 1.3;
+
+export const terminalScrollback = 1000;
+
+export const textEncoder = new TextEncoder();
 
 export const unopenedTitle = "This session didn’t open";
 
