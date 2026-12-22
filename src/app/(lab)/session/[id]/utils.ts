@@ -10,8 +10,11 @@ import { activePhases } from "@/lib/session/constants";
 import { sessionTitle } from "@/lib/session/utils";
 import { notAllowedClose } from "@/lib/socket/constants";
 import type { ClientMessageInit } from "@/lib/socket/types";
+import { terminalHeight } from "@/state/terminal/constants";
+import type { TerminalZoom } from "@/state/terminal/types";
 import { colors, fonts } from "@/theme/constants";
 import {
+  canvasMinHeight,
   clockFormat,
   closedText,
   clusterPhases,
@@ -21,11 +24,11 @@ import {
   scenarioLineText,
   stageTexts,
   startingLineTexts,
-  terminalFontSize,
   terminalLineHeight,
   terminalScrollback,
   textEncoder,
   unknownStateText,
+  zoomKeys,
 } from "./constants";
 import type {
   LabView,
@@ -34,7 +37,9 @@ import type {
   StageText,
   StartingLine,
   StartingLineState,
+  TerminalRoom,
   TerminalSize,
+  ZoomKeys,
 } from "./types";
 
 export function labView(session: Session, live: LiveSession): LabView {
@@ -181,12 +186,45 @@ export function sameSize(sent: TerminalSize | null, size: TerminalSize): boolean
   return sent !== null && sent.cols === size.cols && sent.rows === size.rows;
 }
 
+export function measureTerminal(handle: HTMLElement): TerminalRoom {
+  const panel = handle.parentElement;
+  const canvas = panel?.previousElementSibling;
+  const height = panel?.offsetHeight ?? terminalHeight.initial;
+  const room =
+    canvas instanceof HTMLElement
+      ? height + canvas.offsetHeight - canvasMinHeight
+      : terminalHeight.max;
+  return { height, room };
+}
+
+export function heightAfterKey(key: string, height: number): number | null {
+  switch (key) {
+    case "ArrowUp":
+      return height + terminalHeight.step;
+    case "ArrowDown":
+      return height - terminalHeight.step;
+    case "Home":
+      return terminalHeight.min;
+    case "End":
+      return terminalHeight.max;
+    default:
+      return null;
+  }
+}
+
+export function zoomShortcut({ key, ctrlKey, metaKey, altKey }: ZoomKeys): TerminalZoom | null {
+  return (ctrlKey || metaKey) && !altKey ? (zoomKeys.get(key) ?? null) : null;
+}
+
+export function resetFontLabel(fontSize: number): string {
+  return `Reset the text size, now ${fontSize} px`;
+}
+
 export function xtermOptions(): ITerminalOptions {
   return {
     cursorBlink: true,
     cursorInactiveStyle: "outline",
     fontFamily: fonts.mono,
-    fontSize: terminalFontSize,
     lineHeight: terminalLineHeight,
     scrollback: terminalScrollback,
     theme: {
