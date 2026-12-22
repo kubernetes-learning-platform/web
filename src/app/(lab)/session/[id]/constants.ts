@@ -1,5 +1,6 @@
 import { SessionPhase, StartingStep } from "@kubernetes-learning-platform/contracts";
 import dynamic from "next/dynamic";
+import type { TerminalZoom } from "@/state/terminal/types";
 import type { StageText, StartingLineState, StartingLineStyle, StartingLineText } from "./types";
 
 export const Terminal = dynamic(() => import("./XtermView").then((module) => module.XtermView), {
@@ -15,7 +16,30 @@ export const pausedLabel = "Paused";
 export const terminalCrashedText =
   "The terminal stopped working. Try again, or reload the page. Your shell keeps running.";
 
-export const terminalFontSize = 14;
+export const resizeLabel = "Resize the terminal";
+
+export const maximizeLabel = "Maximize the terminal";
+
+export const restoreLabel = "Restore the terminal";
+
+export const textSizeLabel = "Text size";
+
+export const smallerLabel = "Make the text smaller";
+
+export const largerLabel = "Make the text larger";
+
+export const zoomKeys: ReadonlyMap<string, TerminalZoom> = new Map([
+  ["=", "larger"],
+  ["+", "larger"],
+  ["-", "smaller"],
+  ["0", "initial"],
+]);
+
+export const panelGap = 10;
+
+export const canvasMinHeight = 160;
+
+export const resizeSettleMs = 150;
 
 export const terminalLineHeight = 1.3;
 

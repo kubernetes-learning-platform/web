@@ -2,9 +2,10 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal as Xterm } from "@xterm/xterm";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import type { TerminalPanelProps } from "@/app/(lab)/session/[id]/types";
-import { xtermOptions } from "@/app/(lab)/session/[id]/utils";
+import { xtermOptions, zoomShortcut } from "@/app/(lab)/session/[id]/utils";
 import { noSeq } from "@/state/session/constants";
 import { useTerminalStore } from "@/state/terminal/terminalStore";
+import { useTerminalViewStore } from "@/state/terminal/terminalViewStore";
 import type { TerminalChunk } from "@/state/terminal/types";
 import { chunksAfter } from "@/state/terminal/utils";
 
@@ -15,6 +16,8 @@ export function useXterm({
 }: TerminalPanelProps): RefObject<HTMLDivElement | null> {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const xtermRef = useRef<Xterm | null>(null);
+  const fitRef = useRef<(() => void) | null>(null);
+  const fontSize = useTerminalViewStore((store) => store.fontSize);
 
   const typed = useEffectEvent((data: string) => onInput(data));
   const sized = useEffectEvent((cols: number, rows: number) => onResize({ cols, rows }));
@@ -28,8 +31,13 @@ export function useXterm({
     const xterm = new Xterm(xtermOptions());
     const fit = new FitAddon();
     xterm.loadAddon(fit);
+    xterm.attachCustomKeyEventHandler((event) => zoomShortcut(event) === null);
     xterm.open(box);
     xtermRef.current = xterm;
+    fitRef.current = () => {
+      fit.fit();
+      sized(xterm.cols, xterm.rows);
+    };
 
     let written = noSeq;
     const write = (chunks: TerminalChunk[]) => {
@@ -42,10 +50,7 @@ export function useXterm({
     const unsubscribe = useTerminalStore.subscribe((store) => write(store.chunks));
 
     const typing = xterm.onData((data) => typed(data));
-    const observer = new ResizeObserver(() => {
-      fit.fit();
-      sized(xterm.cols, xterm.rows);
-    });
+    const observer = new ResizeObserver(() => fitRef.current?.());
     observer.observe(box);
 
     return () => {
@@ -54,8 +59,16 @@ export function useXterm({
       unsubscribe();
       xterm.dispose();
       xtermRef.current = null;
+      fitRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (xtermRef.current) {
+      xtermRef.current.options.fontSize = fontSize;
+      fitRef.current?.();
+    }
+  }, [fontSize]);
 
   useEffect(() => {
     if (xtermRef.current) {
