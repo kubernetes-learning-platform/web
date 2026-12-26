@@ -96,6 +96,7 @@ export type TopologyLayout = {
 };
 
 export type FollowGraph = {
+  following: boolean;
   boxRef: RefCallback<HTMLDivElement>;
   onInit: OnInit<TopologyFlowNode, TopologyFlowEdge>;
   onMoveStart: OnMoveStart;

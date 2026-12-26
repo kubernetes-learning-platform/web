@@ -10,6 +10,7 @@ import { TopologyCanvas } from "@/components/topology/TopologyCanvas";
 import { isActive } from "@/lib/session/utils";
 import { sessionQuery } from "@/state/session/queries";
 import { useSessionStore } from "@/state/session/sessionStore";
+import { useTerminalViewStore } from "@/state/terminal/terminalViewStore";
 import { useTopologyStore } from "@/state/topology/topologyStore";
 import { useLabSocket } from "./hooks/useLabSocket";
 import { useTerminalLink } from "./hooks/useTerminalLink";
@@ -40,11 +41,13 @@ export function SessionScreen({ params }: SessionScreenProps) {
   const content = panelContent(view, live, hasCluster);
   const ready = terminalReady(view, live);
   const terminal = useTerminalLink(send, ready);
+  const maximized = useTerminalViewStore((store) => store.maximized);
 
   return (
     <LabFrame
       view={view}
       fill={content.kind === "cluster"}
+      maximized={maximized && content.kind === "cluster"}
       terminal={content.kind === "cluster" && <TerminalPanel paused={!ready} {...terminal} />}
     >
       {content.kind === "loading" && <Loading />}

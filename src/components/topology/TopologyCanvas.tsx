@@ -19,7 +19,7 @@ export function TopologyCanvas({ stale }: TopologyCanvasProps) {
   const topology = useDeferredValue(useTopologyStore((store) => store.topology));
   const { layout, failed } = useTopologyLayout(topology);
   const graph = useFlowGraph(topology, layout, theme.palette.line.edge);
-  const { boxRef, onInit, onMoveStart } = useFollowGraph(graph);
+  const { following, boxRef, onInit, onMoveStart } = useFollowGraph(graph);
 
   if (!graph) {
     return failed ? <LayoutNotice overDiagram={false} /> : <Loading />;
@@ -54,7 +54,7 @@ export function TopologyCanvas({ stale }: TopologyCanvasProps) {
         zIndexMode="auto"
         minZoom={zoom.min}
         maxZoom={zoom.max}
-        fitView
+        fitView={following}
         fitViewOptions={fitOptions}
         onInit={onInit}
         onMoveStart={onMoveStart}

@@ -1,6 +1,6 @@
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import type { Session, SessionPhase, StartingStep } from "@kubernetes-learning-platform/contracts";
-import type { ReactNode } from "react";
+import type { DOMAttributes, KeyboardEvent, ReactNode } from "react";
 import type { GlyphShape } from "@/components/status/types";
 import type { ClientMessageInit } from "@/lib/socket/types";
 import type { SessionState } from "@/state/session/types";
@@ -74,6 +74,24 @@ export type TerminalLink = {
   onResize: (size: TerminalSize) => void;
 };
 
+export type TerminalRoom = {
+  height: number;
+  room: number;
+};
+
+export type TerminalDrag = TerminalRoom & {
+  startY: number;
+};
+
+export type TerminalResize = Required<
+  Pick<
+    DOMAttributes<HTMLElement>,
+    "onPointerDown" | "onPointerMove" | "onLostPointerCapture" | "onDoubleClick" | "onKeyDown"
+  >
+>;
+
+export type ZoomKeys = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">;
+
 export type TerminalPanelProps = TerminalLink & {
   paused: boolean;
 };
@@ -85,6 +103,7 @@ export type SessionToolbarProps = {
 export type LabFrameProps = SessionToolbarProps & {
   fill?: boolean;
   terminal?: ReactNode;
+  maximized?: boolean;
   children: ReactNode;
 };
 
