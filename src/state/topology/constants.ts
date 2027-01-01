@@ -1,5 +1,5 @@
 import type { Edge, Entity } from "@kubernetes-learning-platform/contracts";
-import type { Topology } from "./types";
+import type { DiagramView, Topology } from "./types";
 
 export const emptyTopology: Topology = {
   revision: null,
@@ -7,6 +7,10 @@ export const emptyTopology: Topology = {
   edges: new Map(),
   needsResync: false,
 };
+
+export const initialDiagramView: DiagramView = { systemPods: false };
+
+export const diagramViewKey = "kubelab-diagram";
 
 export const noEntities: readonly Entity[] = [];
 

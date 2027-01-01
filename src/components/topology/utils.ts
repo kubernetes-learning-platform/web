@@ -28,6 +28,7 @@ import {
   roleFact,
   route,
   spacing,
+  systemNamespace,
   trafficEdges,
   unhealthy,
 } from "./constants";
@@ -44,6 +45,22 @@ import type {
   TopologyFlowEdge,
   TopologyFlowNode,
 } from "./types";
+
+export function hasSystemPods(topology: Topology): boolean {
+  return [...topology.entities.values()].some((entity) => entity.namespace === systemNamespace);
+}
+
+export function withoutSystemPods(topology: Topology): Topology {
+  const entities = new Map(
+    [...topology.entities].filter(([, entity]) => entity.namespace !== systemNamespace),
+  );
+  const edges = new Map(
+    [...topology.edges].filter(
+      ([, edge]) => entities.has(edge.fromId) && (!edge.toId || entities.has(edge.toId)),
+    ),
+  );
+  return { ...topology, entities, edges };
+}
 
 export function layoutGraph(topology: Topology): ElkNode {
   const lanes = lanesOf(topology);

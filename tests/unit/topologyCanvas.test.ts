@@ -1,13 +1,16 @@
-import { Health } from "@kubernetes-learning-platform/contracts";
+import { EdgeState, EdgeType, Health } from "@kubernetes-learning-platform/contracts";
 import { expect, it } from "vitest";
 import {
   clusterSummary,
   flowGraph,
+  hasSystemPods,
   keepsUnchanged,
   layoutGraph,
+  withoutSystemPods,
 } from "@/components/topology/utils";
-import { emptyTopology } from "@/state/topology/constants";
+import { emptyTopology, initialDiagramView } from "@/state/topology/constants";
 import { applyTopology } from "@/state/topology/topologyReducer";
+import { savedDiagramView } from "@/state/topology/utils";
 import { diff, entity, runsOn, snapshot } from "./messages";
 
 const nodes = ["cp", "w1", "w2"].map((name) => entity("Node", name));
@@ -51,6 +54,47 @@ it("keeps the objects of every card a diff didn't change", () => {
   expect(second.nodes).toHaveLength(5);
   expect(changed).toEqual(["web-1"]);
 });
+
+it("hides kube-system before the layout, with its edges and its missing targets", () => {
+  const inSystem = <T extends { namespace: string }>(item: T) => ({
+    ...item,
+    namespace: "kube-system",
+  });
+  const withSystem = applyTopology(
+    emptyTopology,
+    snapshot({
+      revision: 1n,
+      entities: [
+        ...nodes,
+        ...pods,
+        inSystem(entity("Pod", "coredns")),
+        inSystem(entity("Ingress", "traefik")),
+      ],
+      edges: [
+        ...edges,
+        runsOn("coredns", "cp"),
+        {
+          id: "routes_to:traefik:Service kube-system/gone",
+          type: EdgeType.ROUTES_TO,
+          fromId: "traefik",
+          missingTarget: "Service kube-system/gone",
+          state: EdgeState.BROKEN,
+        },
+      ],
+    }),
+  );
+  expect(hasSystemPods(withSystem)).toBe(true);
+  expect(hasSystemPods(before)).toBe(false);
+  expect(layoutGraph(withoutSystemPods(withSystem))).toEqual(layoutGraph(before));
+  expect(withSystem.entities.size).toBe(7);
+});
+
+it.for([undefined, null, "text", {}, { systemPods: "yes" }])(
+  "hides the system pods when the browser saved %o",
+  (saved) => {
+    expect(savedDiagramView(saved)).toEqual(initialDiagramView);
+  },
+);
 
 it("says what needs attention in words", () => {
   expect(clusterSummary(before)).toBe("3 nodes. No problems.");
