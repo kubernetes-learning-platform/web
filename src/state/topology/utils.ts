@@ -1,5 +1,6 @@
 import type { ServerMessage } from "@kubernetes-learning-platform/contracts";
-import type { Groups, TopologyMessage } from "./types";
+import { initialDiagramView } from "./constants";
+import type { DiagramView, Groups, TopologyMessage } from "./types";
 
 export function isTopologyMessage(body: ServerMessage["body"]): body is TopologyMessage {
   return body.case === "topologySnapshot" || body.case === "topologyDiff";
@@ -22,6 +23,15 @@ export function patch<T extends { id: string }>(
     next.set(item.id, item);
   }
   return next;
+}
+
+export function savedDiagramView(saved: unknown): DiagramView {
+  const view: Partial<Record<keyof DiagramView, unknown>> =
+    typeof saved === "object" && saved !== null ? saved : {};
+  return {
+    systemPods:
+      typeof view.systemPods === "boolean" ? view.systemPods : initialDiagramView.systemPods,
+  };
 }
 
 export function groupedBy<T>(keysOf: (item: T) => readonly string[]) {

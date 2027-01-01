@@ -18,4 +18,12 @@ export type TopologyStore = {
   reset: () => void;
 };
 
+export type DiagramView = {
+  systemPods: boolean;
+};
+
+export type DiagramViewStore = DiagramView & {
+  toggleSystemPods: () => void;
+};
+
 export type Groups<T> = ReadonlyMap<string, readonly T[]>;

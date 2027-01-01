@@ -156,6 +156,12 @@ export const pathFact = "Path";
 
 export const missingPrefix = "missing:";
 
+export const systemNamespace = "kube-system";
+
+export const systemPodsLabel = "System pods";
+
+export const systemPodsHint = "Show or hide what Kubernetes itself runs, in kube-system";
+
 export const staleOpacity = 0.75;
 
 export const zoom = { min: 0.25, max: 1.5 } as const;
