@@ -38,7 +38,7 @@ So everything on the canvas comes from the real cluster, and the helper can only
 
 ## Routes
 
-`web` has no API routes. It's a pure client of `api`, through the same reverse proxy. The deployed app runs on the course VM and is only served over Tailscale: the demo laptop opens it at our own domain, which points at the VM's Tailscale address, over HTTPS with a real certificate.
+`web` has no API routes. It's a pure client of `api`, through the same reverse proxy. The deployed app runs on `hetzner` and is public at our own domain, over HTTPS with a real certificate. Only listed people can sign in ([ADR 0007](https://github.com/kubernetes-learning-platform/docs/blob/main/adr/0007-public-app-with-provider-sign-in.md)).
 
 | Route | Screen |
 |---|---|
@@ -225,7 +225,7 @@ Set `GITHUB_PACKAGES_TOKEN` first (see [Packages](#packages)), then run `npm ci`
 - **Styling:** MUI, no Tailwind. `@mui/material-nextjs`'s `AppRouterCacheProvider` and a `ThemeProvider` sit in the root layout, so the styles arrive with the server's HTML. The theme is in `src/theme/` and has one dark look, whatever the system setting.
 - **Font:** the system font on a Mac and Inter elsewhere, which `next/font` downloads at build time and serves from the app.
 
-**Ships:** the `web` container image (multi-arch) → GHCR. It runs in the stack on the course VM. Each merge to `main` publishes `ghcr.io/kubernetes-learning-platform/web:<commit SHA>` for linux/amd64 and linux/arm64 (`.github/workflows/images.yml`), never `latest`, and then has `infra` deploy it to `hetzner`. The image is public (Filip, 2026-12-18), so a host pulls it without logging in. Use HTTPS-only browser APIs (clipboard, `crypto.randomUUID`) freely: the app is always served over HTTPS.
+**Ships:** the `web` container image (multi-arch) → GHCR. It runs in the stack on `hetzner`. Each merge to `main` publishes `ghcr.io/kubernetes-learning-platform/web:<commit SHA>` for linux/amd64 and linux/arm64 (`.github/workflows/images.yml`), never `latest`, and then has `infra` deploy it to `hetzner`. The image is public (Filip, 2026-12-18), so a host pulls it without logging in. Use HTTPS-only browser APIs (clipboard, `crypto.randomUUID`) freely: the app is always served over HTTPS.
 
 ## Further reading
 
